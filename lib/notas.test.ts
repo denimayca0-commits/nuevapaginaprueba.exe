@@ -2,12 +2,26 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   actualizarPunteoActividad,
+  actualizarPunteoEntrega,
+  calcularAvanceModulo,
+  calcularCuadroCurso,
   calcularNotaUnidad,
   calcularResumenCurso,
   calcularResumenGeneral,
+  claveEntrega,
+  claveMaterialVisto,
   NOTA_MINIMA_APROBACION,
+  obtenerEntregasPorCalificar,
+  obtenerModulosCurso,
+  proyectarActividadesEstudiante,
+  reordenarModuloCurso,
 } from './notas';
-import { ACTIVIDADES_INICIALES, CURSOS_INICIALES } from './data';
+import {
+  ACTIVIDADES_INICIALES,
+  crearEstadoInicial,
+  CURSOS_INICIALES,
+  ESTUDIANTE_ACTUAL,
+} from './data';
 import type { Actividad, Curso } from './types';
 
 test('calcularNotaUnidad suma exactamente las actividades calificadas y calcula faltantes', () => {
@@ -108,4 +122,91 @@ test('actualizarPunteoActividad limita el puntaje al máximo de la actividad', (
   const res = actualizarPunteoActividad(ACTIVIDADES_INICIALES, act.id, 999);
   const modificada = res.find((a) => a.id === act.id);
   assert.equal(modificada?.puntosObtenidos, act.puntajeMaximo);
+});
+
+test('calcularCuadroCurso sincroniza la calificación del profesor con la vista del estudiante', () => {
+  const estado = crearEstadoInicial();
+  const cursoFis = estado.cursos.find((c) => c.id === 'fis-502')!;
+  const actExamenU1 = estado.actividadesBase.find((a) => a.id === 'fis-502-u1-exa')!;
+
+  const cuadroAntes = calcularCuadroCurso(
+    cursoFis,
+    estado.estudiantes,
+    estado.actividadesBase,
+    estado.entregas,
+    1
+  );
+  const camilaAntes = cuadroAntes.find((f) => f.estudiante.id === ESTUDIANTE_ACTUAL.id)!;
+  assert.equal(camilaAntes.unidadActual.nota, 52);
+  assert.equal(camilaAntes.resumenCurso.aprobado, false);
+
+  // El profesor actualiza el examen de Unidad 1 de Camila a 30/30
+  const nuevasEntregas = actualizarPunteoEntrega(
+    estado.entregas,
+    actExamenU1,
+    ESTUDIANTE_ACTUAL.id,
+    30
+  );
+
+  const actividadesCamila = proyectarActividadesEstudiante(
+    estado.actividadesBase,
+    nuevasEntregas,
+    ESTUDIANTE_ACTUAL.id
+  );
+  const resumenCamila = calcularResumenCurso(cursoFis, actividadesCamila);
+  assert.equal(resumenCamila.unidades[1].nota, 68);
+  assert.equal(resumenCamila.promedioFinal, 62);
+  assert.equal(resumenCamila.aprobado, true);
+});
+
+test('obtenerEntregasPorCalificar lista únicamente entregas en estado entregada y disminuye al calificar', () => {
+  const estado = crearEstadoInicial();
+  const colaInicial = obtenerEntregasPorCalificar(
+    estado.cursos,
+    estado.estudiantes,
+    estado.actividadesBase,
+    estado.entregas
+  );
+  assert.ok(colaInicial.length >= 4, 'Debe haber entregas pendientes por calificar');
+
+  const primera = colaInicial[0];
+  const nuevasEntregas = actualizarPunteoEntrega(
+    estado.entregas,
+    primera.actividad,
+    primera.estudiante.id,
+    primera.actividad.puntajeMaximo - 2,
+    'Buen trabajo.'
+  );
+  assert.equal(
+    nuevasEntregas[claveEntrega(primera.actividad.id, primera.estudiante.id)].estado,
+    'calificada'
+  );
+
+  const colaDespues = obtenerEntregasPorCalificar(
+    estado.cursos,
+    estado.estudiantes,
+    estado.actividadesBase,
+    nuevasEntregas
+  );
+  assert.equal(colaDespues.length, colaInicial.length - 1);
+});
+
+test('obtenerModulosCurso oculta módulos para estudiante y reordenarModuloCurso intercambia orden', () => {
+  const estado = crearEstadoInicial();
+  const visiblesEstudiante = obtenerModulosCurso(estado.modulos, 'mat-501', false);
+  const todosProfesor = obtenerModulosCurso(estado.modulos, 'mat-501', true);
+
+  assert.ok(todosProfesor.length > visiblesEstudiante.length, 'Debe existir al menos un módulo oculto');
+  assert.equal(visiblesEstudiante.some((m) => m.oculto), false);
+
+  const reordenados = reordenarModuloCurso(estado.modulos, 'mat-501', 'mod-mat-2', 'subir');
+  const ordenMat = obtenerModulosCurso(reordenados, 'mat-501', true);
+  assert.equal(ordenMat[0].id, 'mod-mat-2');
+  assert.equal(ordenMat[1].id, 'mod-mat-1');
+
+  const avance = calcularAvanceModulo(ordenMat[1], ESTUDIANTE_ACTUAL.id, {
+    [claveMaterialVisto(ESTUDIANTE_ACTUAL.id, 'm-mat-101')]: true,
+  });
+  assert.equal(avance.vistos, 1);
+  assert.equal(avance.total, ordenMat[1].materiales.length);
 });

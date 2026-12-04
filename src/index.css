@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  /* Fondos crema claro y superficies limpias */
+  /* Paleta institucional exacta: crema claro, verde bosque y dorado suave */
   --bg-canvas: #faf7f0;
   --bg-surface: #ffffff;
   --bg-subtle: #f3eee1;
@@ -9,10 +9,9 @@
   --bg-sidebar-hover: rgba(255, 255, 255, 0.08);
   --bg-sidebar-active: rgba(212, 169, 77, 0.18);
 
-  /* Bordes y sombras suaves */
+  /* Bordes limpios, sin sombras exageradas */
   --border-subtle: #e4ddcd;
   --border-strong: #cfc4ad;
-  --shadow-card: 0 1px 2px rgba(15, 61, 44, 0.05), 0 6px 20px rgba(15, 61, 44, 0.04);
 
   /* Tipografía principal */
   --text-primary: #14241c;
@@ -49,6 +48,13 @@
   --status-info-bg: #eaf1f8;
   --status-info-text: #1d4e78;
   --status-info-border: #c2d7ea;
+
+  /* Franjas de portada de curso (variaciones sobrias de verde bosque y dorado) */
+  --course-tone-forest: #14533c;
+  --course-tone-pine: #1e4b3f;
+  --course-tone-olive: #355834;
+  --course-tone-bronze: #8a6a24;
+  --course-tone-emerald: #1c6349;
 }
 
 [data-theme='dark'] {
@@ -60,10 +66,9 @@
   --bg-sidebar-hover: rgba(245, 240, 227, 0.07);
   --bg-sidebar-active: rgba(223, 185, 94, 0.16);
 
-  /* Bordes y sombras */
+  /* Bordes */
   --border-subtle: #20372b;
   --border-strong: #2e4d3d;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.25);
 
   /* Tipografía crema de alto contraste */
   --text-primary: #f5f0e3;
@@ -100,6 +105,13 @@
   --status-info-bg: #122638;
   --status-info-text: #93c5fd;
   --status-info-border: #23496b;
+
+  /* Franjas de portada de curso en modo oscuro */
+  --course-tone-forest: #174a36;
+  --course-tone-pine: #1d443a;
+  --course-tone-olive: #2d4b2d;
+  --course-tone-bronze: #6e541c;
+  --course-tone-emerald: #1b5943;
 }
 
 @layer base {
@@ -110,33 +122,32 @@
 
   body {
     margin: 0;
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
-    transition: background-color 220ms ease, color 220ms ease;
+    transition: background-color 180ms ease, color 180ms ease;
   }
 
   h1,
   h2,
-  .font-editorial {
-    font-family: 'Source Serif 4', Georgia, serif;
+  h3,
+  h4 {
+    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    letter-spacing: -0.01em;
   }
 }
 
 .theme-transition,
 .theme-transition * {
-  transition-property: background-color, border-color, color, box-shadow;
-  transition-duration: 200ms;
+  transition-property: background-color, border-color, color;
+  transition-duration: 180ms;
   transition-timing-function: ease;
 }
 
 .tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
-
-.font-code {
-  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
   font-variant-numeric: tabular-nums;
 }
 
@@ -145,25 +156,25 @@
   outline-offset: 2px;
 }
 
-/* Superficies y utilidades semánticas */
-.aw-card {
+/* Superficies sobrias: radios pequeños (4px–6px), sin sombras grandes */
+.aw-panel {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: 0.75rem;
-  box-shadow: var(--shadow-card);
+  border-radius: 6px;
 }
 
 .aw-surface-subtle {
   background-color: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
+  border-radius: 6px;
 }
 
 .aw-btn-primary {
   background-color: var(--brand-primary);
   color: #ffffff;
-  border-radius: 0.5rem;
-  font-weight: 600;
-  transition: background-color 180ms ease, transform 120ms ease;
+  border-radius: 5px;
+  font-weight: 500;
+  transition: background-color 150ms ease;
 }
 .aw-btn-primary:hover {
   background-color: var(--brand-primary-hover);
@@ -172,21 +183,21 @@
 .aw-btn-gold {
   background-color: var(--accent-gold);
   color: var(--accent-gold-ink);
-  border-radius: 0.5rem;
+  border-radius: 5px;
   font-weight: 600;
-  transition: background-color 180ms ease, transform 120ms ease;
+  transition: background-color 150ms ease;
 }
 .aw-btn-gold:hover {
   background-color: var(--accent-gold-hover);
 }
 
 .aw-btn-ghost {
-  background-color: var(--bg-surface);
+  background-color: transparent;
   color: var(--text-primary);
   border: 1px solid var(--border-subtle);
-  border-radius: 0.5rem;
+  border-radius: 5px;
   font-weight: 500;
-  transition: background-color 180ms ease, border-color 180ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease;
 }
 .aw-btn-ghost:hover {
   background-color: var(--bg-subtle);
@@ -197,10 +208,15 @@
   background-color: var(--bg-surface);
   color: var(--text-primary);
   border: 1px solid var(--border-subtle);
-  border-radius: 0.5rem;
+  border-radius: 5px;
 }
 .aw-input:focus {
   border-color: var(--brand-primary);
+}
+
+.aw-divider,
+.aw-divider > * {
+  border-color: var(--border-subtle);
 }
 
 @media (prefers-reduced-motion: reduce) {

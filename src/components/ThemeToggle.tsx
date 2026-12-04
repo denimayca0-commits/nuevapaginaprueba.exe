@@ -43,7 +43,7 @@ export function ThemeToggle() {
     setTheme(next);
     window.setTimeout(() => {
       document.documentElement.classList.remove('theme-transition');
-    }, 240);
+    }, 200);
   };
 
   const isDark = theme === 'dark';
@@ -54,17 +54,17 @@ export function ThemeToggle() {
       onClick={toggleTheme}
       aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
       title={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-      className="aw-btn-ghost inline-flex h-10 items-center gap-2 px-3 text-xs font-semibold whitespace-nowrap shrink-0"
+      className="aw-btn-ghost inline-flex h-8 w-8 items-center justify-center whitespace-nowrap shrink-0 sm:w-auto sm:gap-1.5 sm:px-2.5 text-xs"
     >
       {isDark ? (
         <>
-          <Sun className="h-4 w-4 text-[var(--accent-gold)]" aria-hidden="true" />
-          <span className="hidden sm:inline">Modo claro</span>
+          <Sun className="h-3.5 w-3.5 text-[var(--accent-gold)]" strokeWidth={1.6} aria-hidden="true" />
+          <span className="hidden md:inline">Claro</span>
         </>
       ) : (
         <>
-          <Moon className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />
-          <span className="hidden sm:inline">Modo oscuro</span>
+          <Moon className="h-3.5 w-3.5 text-[var(--brand-primary)]" strokeWidth={1.6} aria-hidden="true" />
+          <span className="hidden md:inline">Oscuro</span>
         </>
       )}
     </button>

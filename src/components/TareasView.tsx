@@ -1,42 +1,40 @@
-import { useState } from 'react';
-import { Check, CheckCircle2, Clock, Send } from 'lucide-react';
-import { NOMBRES_UNIDAD } from '../../lib/notas';
-import type { Actividad, CategoriaActividad, Curso, EstadoActividad } from '../../lib/types';
+import { useState, type FormEvent } from 'react';
+import type { Actividad, Curso, EstadoActividad, TabCurso } from '../../lib/types';
+import { ETIQUETA_CATEGORIA, ETIQUETA_ESTADO, formatearFechaCorta } from '../utils/format';
 
 interface TareasViewProps {
-  cursos: readonly Curso[];
-  actividades: readonly Actividad[];
-  cursoFiltroInicial: string;
-  onEntregarActividad: (actividadId: string) => void;
-}
-
-const ETIQUETA_CATEGORIA: Record<CategoriaActividad, string> = {
-  tarea: 'Tarea',
-  laboratorio: 'Laboratorio',
-  proyecto: 'Proyecto',
-  examen: 'Examen',
-};
-
-function formatearFecha(fechaIso: string): string {
-  const [y, m, d] = fechaIso.split('-');
-  if (!y || !m || !d) return fechaIso;
-  return `${d}/${m}/${y}`;
+  cursos: Curso[];
+  actividades: Actividad[];
+  onEntregarActividad: (
+    actividadId: string,
+    datos: { enlaceEntrega?: string; textoEntrega?: string }
+  ) => void;
+  onAbrirCurso: (codigoCurso: string, tab?: TabCurso) => void;
 }
 
 export function TareasView({
   cursos,
   actividades,
-  cursoFiltroInicial,
   onEntregarActividad,
+  onAbrirCurso,
 }: TareasViewProps) {
-  const [cursoFiltro, setCursoFiltro] = useState<string>(cursoFiltroInicial || 'TODOS');
-  const [estadoFiltro, setEstadoFiltro] = useState<'todas' | EstadoActividad>('todas');
+  const [cursoFiltro, setCursoFiltro] = useState<string>('TODOS');
+  const [estadoFiltro, setEstadoFiltro] = useState<EstadoActividad | 'TODAS'>('TODAS');
+
+  const [abiertaId, setAbiertaId] = useState<string | null>(null);
+  const [enlace, setEnlace] = useState('');
+  const [texto, setTexto] = useState('');
+  const [error, setError] = useState('');
 
   const mapaCursos = new Map(cursos.map((c) => [c.id, c]));
 
-  const listaFiltrada = actividades
-    .filter((act) => cursoFiltro === 'TODOS' || act.cursoId === cursoFiltro)
-    .filter((act) => estadoFiltro === 'todas' || act.estado === estadoFiltro)
+  const pendientes = actividades.filter((a) => a.estado === 'pendiente').length;
+  const entregadas = actividades.filter((a) => a.estado === 'entregada').length;
+  const calificadas = actividades.filter((a) => a.estado === 'calificada').length;
+
+  const filtradas = actividades
+    .filter((a) => cursoFiltro === 'TODOS' || a.cursoId === cursoFiltro)
+    .filter((a) => estadoFiltro === 'TODAS' || a.estado === estadoFiltro)
     .slice()
     .sort((a, b) => {
       const ordenEstado: Record<EstadoActividad, number> = {
@@ -50,194 +48,230 @@ export function TareasView({
       return a.fechaEntrega.localeCompare(b.fechaEntrega);
     });
 
-  return (
-    <div className="space-y-5">
-      <div>
-        <h2 className="font-editorial text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-          Actividades y tareas
-        </h2>
-        <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
-          Consulta tus entregas por curso, fecha límite y estado. Cada actividad calificada alimenta automáticamente tus notas.
-        </p>
-      </div>
+  const toggleForm = (act: Actividad) => {
+    if (abiertaId === act.id) {
+      setAbiertaId(null);
+      return;
+    }
+    setAbiertaId(act.id);
+    setEnlace(act.enlaceEntrega ?? '');
+    setTexto(act.textoEntrega ?? '');
+    setError('');
+  };
 
-      {/* Filtros por curso y por estado */}
-      <div className="aw-card flex flex-wrap items-center justify-between gap-3 p-4">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <label
-            htmlFor="filtro-curso-tareas"
-            className="text-xs font-semibold"
-            style={{ color: 'var(--text-secondary)' }}
-          >
-            Filtrar por curso:
-          </label>
-          <select
-            id="filtro-curso-tareas"
-            value={cursoFiltro}
-            onChange={(e) => setCursoFiltro(e.target.value)}
-            className="aw-input px-3 py-2 text-sm"
-          >
-            <option value="TODOS">Todos los cursos ({cursos.length})</option>
-            {cursos.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.codigo} · {c.nombre}
-              </option>
-            ))}
-          </select>
+  const handleSubmit = (e: FormEvent, actividadId: string) => {
+    e.preventDefault();
+    if (!enlace.trim() && !texto.trim()) {
+      setError('Agrega un enlace o escribe una respuesta para enviar la entrega.');
+      return;
+    }
+    onEntregarActividad(actividadId, {
+      enlaceEntrega: enlace.trim() || undefined,
+      textoEntrega: texto.trim() || undefined,
+    });
+    setAbiertaId(null);
+    setError('');
+  };
+
+  return (
+    <div className="space-y-6">
+      <header className="pb-4 border-b aw-divider space-y-3">
+        <div>
+          <h1 className="text-xl font-semibold" style={{ color: 'var(--text-primary)' }}>
+            Tareas
+          </h1>
+          <p className="tabular-nums mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
+            {pendientes} pendientes · {entregadas} entregadas · {calificadas} calificadas
+          </p>
         </div>
 
-        <div
-          className="flex flex-wrap items-center gap-1 rounded-lg p-1"
-          style={{ backgroundColor: 'var(--bg-subtle)' }}
-          role="tablist"
-          aria-label="Filtrar por estado"
-        >
-          {(
-            [
-              { id: 'todas', label: 'Todas' },
-              { id: 'pendiente', label: 'Pendiente' },
-              { id: 'entregada', label: 'Entregada' },
-              { id: 'calificada', label: 'Calificada' },
-            ] as const
-          ).map((tab) => {
-            const activo = estadoFiltro === tab.id;
-            return (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1">
+            {(
+              [
+                { id: 'TODAS', label: `Todas (${actividades.length})` },
+                { id: 'pendiente', label: `Pendientes (${pendientes})` },
+                { id: 'entregada', label: `Entregadas (${entregadas})` },
+                { id: 'calificada', label: `Calificadas (${calificadas})` },
+              ] as const
+            ).map((opt) => (
               <button
-                key={tab.id}
+                key={opt.id}
                 type="button"
-                role="tab"
-                aria-selected={activo}
-                onClick={() => setEstadoFiltro(tab.id)}
-                className="rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap"
+                onClick={() => setEstadoFiltro(opt.id)}
+                className="rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors"
                 style={{
-                  backgroundColor: activo ? 'var(--brand-primary)' : 'transparent',
-                  color: activo ? '#FFFFFF' : 'var(--text-secondary)',
+                  backgroundColor:
+                    estadoFiltro === opt.id ? 'var(--brand-primary)' : 'transparent',
+                  color: estadoFiltro === opt.id ? '#FFFFFF' : 'var(--text-secondary)',
                 }}
               >
-                {tab.label}
+                {opt.label}
               </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Lista de actividades */}
-      <section className="aw-card overflow-hidden">
-        {listaFiltrada.length === 0 ? (
-          <div className="px-6 py-10 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
-            No hay actividades que coincidan con el filtro seleccionado.
+            ))}
           </div>
-        ) : (
-          <div>
-            {listaFiltrada.map((act, idx) => {
-              const curso = mapaCursos.get(act.cursoId);
-              return (
-                <article
-                  key={act.id}
-                  className="flex flex-col justify-between gap-4 p-5 md:flex-row md:items-center"
-                  style={
-                    idx > 0 ? { borderTop: '1px solid var(--border-subtle)' } : undefined
-                  }
-                >
-                  <div className="min-w-0 flex-1">
-                    <div
-                      className="flex flex-wrap items-center gap-2 text-xs"
-                      style={{ color: 'var(--text-muted)' }}
-                    >
-                      <span
-                        className="tabular-nums font-semibold"
-                        style={{ color: 'var(--accent-gold-text)' }}
-                      >
-                        {curso?.codigo}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="font-medium" style={{ color: 'var(--text-secondary)' }}>
-                        {curso?.nombre}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span>{NOMBRES_UNIDAD[act.unidad]}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{ETIQUETA_CATEGORIA[act.categoria]}</span>
-                    </div>
 
-                    <h3
-                      className="mt-1 text-base font-semibold"
-                      style={{ color: 'var(--text-primary)' }}
-                    >
-                      {act.titulo}
-                    </h3>
-                    <p className="mt-0.5 text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                      {act.descripcion}
+          <div>
+            <label htmlFor="filtro-curso-tareas" className="sr-only">
+              Filtrar por curso
+            </label>
+            <select
+              id="filtro-curso-tareas"
+              value={cursoFiltro}
+              onChange={(e) => setCursoFiltro(e.target.value)}
+              className="aw-input px-3 py-1.5 text-xs"
+            >
+              <option value="TODOS">Todos los cursos</option>
+              {cursos.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.codigo} · {c.nombre}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </header>
+
+      {filtradas.length === 0 ? (
+        <p className="py-8 text-sm" style={{ color: 'var(--text-muted)' }}>
+          No hay tareas que coincidan con el filtro seleccionado.
+        </p>
+      ) : (
+        <ul className="divide-y aw-divider">
+          {filtradas.map((act) => {
+            const curso = mapaCursos.get(act.cursoId);
+            const abierta = abiertaId === act.id;
+            return (
+              <li key={act.id} className="py-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                      {curso && (
+                        <button
+                          type="button"
+                          onClick={() => onAbrirCurso(curso.codigo, 'tareas')}
+                          className="text-xs font-semibold hover:underline"
+                          style={{ color: 'var(--brand-primary-text)' }}
+                        >
+                          {curso.codigo}
+                        </button>
+                      )}
+                      <span className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                        {act.titulo}
+                      </span>
+                    </div>
+                    <p className="tabular-nums mt-0.5 text-xs" style={{ color: 'var(--text-muted)' }}>
+                      {curso?.nombre} · Unidad {act.unidad} · {ETIQUETA_CATEGORIA[act.categoria]} ·
+                      Fecha límite {formatearFechaCorta(act.fechaEntrega)} · {act.puntajeMaximo} pts
                     </p>
                     {act.retroalimentacion && (
-                      <p className="mt-1.5 text-xs" style={{ color: 'var(--brand-primary-text)' }}>
+                      <p className="mt-1 text-xs" style={{ color: 'var(--text-secondary)' }}>
                         Comentario docente: {act.retroalimentacion}
                       </p>
                     )}
                   </div>
 
-                  <div className="flex shrink-0 flex-wrap items-center justify-between gap-4 md:justify-end">
-                    <div className="text-left md:text-right">
-                      <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                        Fecha límite:{' '}
-                        <span
-                          className="tabular-nums font-semibold"
-                          style={{ color: 'var(--text-primary)' }}
-                        >
-                          {formatearFecha(act.fechaEntrega)}
+                  <div className="flex shrink-0 items-center gap-3">
+                    <div className="tabular-nums text-right text-xs">
+                      {act.estado === 'calificada' && act.puntosObtenidos !== null ? (
+                        <span className="font-semibold" style={{ color: 'var(--status-ok-text)' }}>
+                          {act.puntosObtenidos}/{act.puntajeMaximo} pts
                         </span>
-                      </div>
-                      <div className="mt-1 flex items-center gap-2 md:justify-end">
-                        {act.estado === 'calificada' && (
-                          <span
-                            className="inline-flex items-center gap-1 text-xs font-semibold"
-                            style={{ color: 'var(--status-ok-text)' }}
-                          >
-                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            Calificada ·{' '}
-                            <span className="tabular-nums">
-                              {act.puntosObtenidos}/{act.puntajeMaximo} pts
-                            </span>
-                          </span>
-                        )}
-                        {act.estado === 'entregada' && (
-                          <span
-                            className="inline-flex items-center gap-1 text-xs font-semibold"
-                            style={{ color: 'var(--status-info-text)' }}
-                          >
-                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                            Entregada · Valor {act.puntajeMaximo} pts
-                          </span>
-                        )}
-                        {act.estado === 'pendiente' && (
-                          <span
-                            className="inline-flex items-center gap-1 text-xs font-semibold"
-                            style={{ color: 'var(--status-warn-text)' }}
-                          >
-                            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                            Pendiente · Valor {act.puntajeMaximo} pts
-                          </span>
-                        )}
-                      </div>
+                      ) : (
+                        <span
+                          className="font-medium"
+                          style={{
+                            color:
+                              act.estado === 'entregada'
+                                ? 'var(--status-info-text)'
+                                : 'var(--status-warn-text)',
+                          }}
+                        >
+                          {ETIQUETA_ESTADO[act.estado]}
+                        </span>
+                      )}
                     </div>
 
-                    {act.estado === 'pendiente' && (
+                    {act.estado !== 'calificada' && (
                       <button
                         type="button"
-                        onClick={() => onEntregarActividad(act.id)}
-                        className="aw-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs whitespace-nowrap"
+                        onClick={() => toggleForm(act)}
+                        className={
+                          act.estado === 'pendiente'
+                            ? 'aw-btn-primary px-2.5 py-1 text-xs'
+                            : 'aw-btn-ghost px-2.5 py-1 text-xs'
+                        }
                       >
-                        <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                        Marcar entregada
+                        {act.estado === 'pendiente' ? 'Entregar' : 'Editar entrega'}
                       </button>
                     )}
                   </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
+                </div>
+
+                {abierta && (
+                  <form
+                    onSubmit={(e) => handleSubmit(e, act.id)}
+                    className="mt-3 p-3.5 rounded-[5px] border aw-divider space-y-2.5"
+                    style={{ backgroundColor: 'var(--bg-subtle)' }}
+                  >
+                    <div>
+                      <label
+                        htmlFor={`t-enlace-${act.id}`}
+                        className="block text-xs font-medium mb-1"
+                        style={{ color: 'var(--text-secondary)' }}
+                      >
+                        Enlace del trabajo
+                      </label>
+                      <input
+                        id={`t-enlace-${act.id}`}
+                        type="url"
+                        value={enlace}
+                        onChange={(e) => setEnlace(e.target.value)}
+                        placeholder="https://..."
+                        className="aw-input w-full px-2.5 py-1.5 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor={`t-texto-${act.id}`}
+                        className="block text-xs font-medium mb-1"
+                        style={{ color: 'var(--text-secondary)' }}
+                      >
+                        Respuesta o comentario
+                      </label>
+                      <textarea
+                        id={`t-texto-${act.id}`}
+                        rows={2}
+                        value={texto}
+                        onChange={(e) => setTexto(e.target.value)}
+                        placeholder="Escribe tu respuesta o comentario de entrega..."
+                        className="aw-input w-full px-2.5 py-1.5 text-xs"
+                      />
+                    </div>
+                    {error && (
+                      <p className="text-xs font-medium" style={{ color: 'var(--status-risk-text)' }}>
+                        {error}
+                      </p>
+                    )}
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setAbiertaId(null)}
+                        className="aw-btn-ghost px-2.5 py-1 text-xs"
+                      >
+                        Cancelar
+                      </button>
+                      <button type="submit" className="aw-btn-primary px-3 py-1 text-xs">
+                        Enviar entrega
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

@@ -1,6 +1,12 @@
 import type {
   Actividad,
+  ActividadBase,
   Curso,
+  ElementoPorCalificar,
+  EntregaEstudiante,
+  EstudianteLista,
+  FilaCuadroEstudiante,
+  ModuloCurso,
   ResultadoUnidad,
   ResumenCurso,
   ResumenGeneralEstudiante,
@@ -18,6 +24,14 @@ export const NOMBRES_UNIDAD: Record<UnidadId, string> = {
   4: 'Unidad IV',
 };
 
+export function claveEntrega(actividadId: string, estudianteId: string): string {
+  return `${actividadId}::${estudianteId}`;
+}
+
+export function claveMaterialVisto(estudianteId: string, materialId: string): string {
+  return `${estudianteId}::${materialId}`;
+}
+
 export function redondearUno(valor: number): number {
   return Math.round(valor * 10) / 10;
 }
@@ -25,6 +39,36 @@ export function redondearUno(valor: number): number {
 export function limitarNumero(valor: number, min: number, max: number): number {
   if (!Number.isFinite(valor)) return min;
   return Math.max(min, Math.min(max, valor));
+}
+
+/**
+ * Proyecta las actividades base de la plataforma con las entregas y punteos
+ * de un estudiante específico, produciendo el arreglo estándar Actividad[].
+ */
+export function proyectarActividadesEstudiante(
+  actividadesBase: readonly ActividadBase[],
+  entregas: Readonly<Record<string, EntregaEstudiante>>,
+  estudianteId: string
+): Actividad[] {
+  return actividadesBase.map((base) => {
+    const entrega = entregas[claveEntrega(base.id, estudianteId)];
+    if (!entrega) {
+      return {
+        ...base,
+        puntosObtenidos: null,
+        estado: 'pendiente',
+      };
+    }
+    return {
+      ...base,
+      puntosObtenidos: entrega.puntosObtenidos,
+      estado: entrega.estado,
+      retroalimentacion: entrega.retroalimentacion,
+      enlaceEntrega: entrega.enlaceEntrega,
+      textoEntrega: entrega.textoEntrega,
+      fechaEntregado: entrega.fechaEntregado,
+    };
+  });
 }
 
 /**
@@ -166,6 +210,90 @@ export function calcularResumenGeneral(
 }
 
 /**
+ * Construye las filas de la hoja de calificaciones de un curso para el profesor,
+ * derivando cada total de unidad y promedio exclusivamente desde las funciones puras.
+ */
+export function calcularCuadroCurso(
+  curso: Curso,
+  estudiantes: readonly EstudianteLista[],
+  actividadesBase: readonly ActividadBase[],
+  entregas: Readonly<Record<string, EntregaEstudiante>>,
+  unidad: UnidadId
+): FilaCuadroEstudiante[] {
+  return estudiantes.map((estudiante) => {
+    const actividadesEst = proyectarActividadesEstudiante(
+      actividadesBase,
+      entregas,
+      estudiante.id
+    );
+    const resumenCurso = calcularResumenCurso(curso, actividadesEst);
+    return {
+      estudiante,
+      resumenCurso,
+      unidadActual: resumenCurso.unidades[unidad],
+    };
+  });
+}
+
+/**
+ * Calcula el promedio general de todos los estudiantes en un curso específico.
+ */
+export function calcularPromedioSeccionCurso(filas: readonly FilaCuadroEstudiante[]): number {
+  const conNotas = filas.filter((f) => f.resumenCurso.unidadesCalificadas.length > 0);
+  if (conNotas.length === 0) return 0;
+  return redondearUno(
+    conNotas.reduce((acc, f) => acc + f.resumenCurso.promedioFinal, 0) / conNotas.length
+  );
+}
+
+/**
+ * Actualiza el punteo de un estudiante en el mapa de entregas de forma inmutable.
+ */
+export function actualizarPunteoEntrega(
+  entregas: Readonly<Record<string, EntregaEstudiante>>,
+  actividad: ActividadBase,
+  estudianteId: string,
+  nuevoPunteo: number | null,
+  retroalimentacion?: string
+): Record<string, EntregaEstudiante> {
+  const key = claveEntrega(actividad.id, estudianteId);
+  const previa = entregas[key];
+
+  if (nuevoPunteo === null) {
+    const tieneEnvio = Boolean(previa?.enlaceEntrega || previa?.textoEntrega || previa?.fechaEntregado);
+    return {
+      ...entregas,
+      [key]: {
+        actividadId: actividad.id,
+        estudianteId,
+        estado: tieneEnvio ? 'entregada' : 'pendiente',
+        puntosObtenidos: null,
+        enlaceEntrega: previa?.enlaceEntrega,
+        textoEntrega: previa?.textoEntrega,
+        fechaEntregado: previa?.fechaEntregado,
+        retroalimentacion: retroalimentacion ?? previa?.retroalimentacion,
+      },
+    };
+  }
+
+  const punteoSeguro = redondearUno(limitarNumero(nuevoPunteo, 0, actividad.puntajeMaximo));
+  return {
+    ...entregas,
+    [key]: {
+      actividadId: actividad.id,
+      estudianteId,
+      estado: 'calificada',
+      puntosObtenidos: punteoSeguro,
+      enlaceEntrega: previa?.enlaceEntrega,
+      textoEntrega: previa?.textoEntrega,
+      fechaEntregado: previa?.fechaEntregado,
+      retroalimentacion:
+        retroalimentacion !== undefined ? retroalimentacion : previa?.retroalimentacion,
+    },
+  };
+}
+
+/**
  * Devuelve una nueva lista de actividades con el punteo de una actividad actualizado,
  * validando el rango [0, puntajeMaximo] para recalcular en cascada todas las vistas.
  */
@@ -193,7 +321,7 @@ export function actualizarPunteoActividad(
  */
 export function obtenerTareasProximas(
   actividades: readonly Actividad[],
-  limite = 5
+  limite = 6
 ): Actividad[] {
   return actividades
     .filter((a) => a.estado === 'pendiente' || a.estado === 'entregada')
@@ -203,4 +331,101 @@ export function obtenerTareasProximas(
       return a.fechaEntrega.localeCompare(b.fechaEntrega);
     })
     .slice(0, limite);
+}
+
+/**
+ * Obtiene todas las entregas en estado 'entregada' (pendientes de calificar) de todos los cursos.
+ */
+export function obtenerEntregasPorCalificar(
+  cursos: readonly Curso[],
+  estudiantes: readonly EstudianteLista[],
+  actividadesBase: readonly ActividadBase[],
+  entregas: Readonly<Record<string, EntregaEstudiante>>
+): ElementoPorCalificar[] {
+  const mapaCursos = new Map(cursos.map((c) => [c.id, c]));
+  const mapaEstudiantes = new Map(estudiantes.map((e) => [e.id, e]));
+  const mapaActividades = new Map(actividadesBase.map((a) => [a.id, a]));
+
+  const pendientes: ElementoPorCalificar[] = [];
+  for (const entrega of Object.values(entregas)) {
+    if (entrega.estado !== 'entregada') continue;
+    const actividad = mapaActividades.get(entrega.actividadId);
+    if (!actividad) continue;
+    const curso = mapaCursos.get(actividad.cursoId);
+    const estudiante = mapaEstudiantes.get(entrega.estudianteId);
+    if (!curso || !estudiante) continue;
+    pendientes.push({ entrega, actividad, curso, estudiante });
+  }
+
+  return pendientes.sort((a, b) => {
+    const fechaA = a.entrega.fechaEntregado ?? a.actividad.fechaEntrega;
+    const fechaB = b.entrega.fechaEntregado ?? b.actividad.fechaEntrega;
+    return fechaB.localeCompare(fechaA);
+  });
+}
+
+/**
+ * Filtra y ordena los módulos de un curso según el rol (los estudiantes no ven módulos ocultos).
+ */
+export function obtenerModulosCurso(
+  modulos: readonly ModuloCurso[],
+  cursoId: string,
+  incluirOcultos: boolean
+): ModuloCurso[] {
+  return modulos
+    .filter((m) => m.cursoId === cursoId && (incluirOcultos || !m.oculto))
+    .slice()
+    .sort((a, b) => a.orden - b.orden);
+}
+
+/**
+ * Reordena un módulo dentro de su curso subiéndolo (-1) o bajándolo (+1).
+ */
+export function reordenarModuloCurso(
+  modulos: readonly ModuloCurso[],
+  cursoId: string,
+  moduloId: string,
+  direccion: 'subir' | 'bajar'
+): ModuloCurso[] {
+  const delCurso = modulos
+    .filter((m) => m.cursoId === cursoId)
+    .slice()
+    .sort((a, b) => a.orden - b.orden);
+
+  const idx = delCurso.findIndex((m) => m.id === moduloId);
+  if (idx === -1) return [...modulos];
+
+  const destino = direccion === 'subir' ? idx - 1 : idx + 1;
+  if (destino < 0 || destino >= delCurso.length) return [...modulos];
+
+  const copia = [...delCurso];
+  const [movido] = copia.splice(idx, 1);
+  copia.splice(destino, 0, movido);
+
+  const nuevoOrden = new Map<string, number>();
+  copia.forEach((m, i) => nuevoOrden.set(m.id, i + 1));
+
+  return modulos.map((m) =>
+    m.cursoId === cursoId ? { ...m, orden: nuevoOrden.get(m.id) ?? m.orden } : m
+  );
+}
+
+/**
+ * Calcula el avance de lectura/visualización de un estudiante en un módulo.
+ */
+export function calcularAvanceModulo(
+  modulo: ModuloCurso,
+  estudianteId: string,
+  materialesVistos: Readonly<Record<string, boolean>>
+): { vistos: number; total: number; porcentaje: number } {
+  const total = modulo.materiales.length;
+  if (total === 0) return { vistos: 0, total: 0, porcentaje: 0 };
+  const vistos = modulo.materiales.filter(
+    (mat) => Boolean(materialesVistos[claveMaterialVisto(estudianteId, mat.id)])
+  ).length;
+  return {
+    vistos,
+    total,
+    porcentaje: Math.round((vistos / total) * 100),
+  };
 }
