@@ -210,3 +210,33 @@ test('obtenerModulosCurso oculta módulos para estudiante y reordenarModuloCurso
   assert.equal(avance.vistos, 1);
   assert.equal(avance.total, ordenMat[1].materiales.length);
 });
+
+test('agruparAgendaProximasSemanas agrupa los próximos 14 días en Esta semana y Próxima semana por día', async () => {
+  const { agruparAgendaProximasSemanas, formatearDiaAgenda } = await import('./agenda');
+
+  // Jueves 3 de diciembre de 2026
+  const hoy = '2026-12-03';
+  const items = [
+    { id: 'pasada', fechaEntrega: '2026-12-01' },
+    { id: 'urg1', fechaEntrega: '2026-12-04' }, // Viernes (1 día -> Esta semana, urgente)
+    { id: 'urg2', fechaEntrega: '2026-12-05' }, // Sábado (2 días -> Esta semana, urgente)
+    { id: 'prox1', fechaEntrega: '2026-12-07' }, // Lunes 7 de diciembre (4 días -> Próxima semana)
+    { id: 'prox2', fechaEntrega: '2026-12-15' }, // Martes 15 de diciembre (12 días -> Próxima semana)
+    { id: 'lejana', fechaEntrega: '2026-12-22' }, // 19 días -> fuera de rango
+  ];
+
+  const agenda = agruparAgendaProximasSemanas(items, hoy);
+  assert.equal(agenda.totalActividades, 4);
+  assert.equal(agenda.estaSemana.length, 2);
+  assert.equal(agenda.estaSemana[0].items[0].urgente, true);
+  assert.equal(agenda.estaSemana[1].items[0].urgente, true);
+  assert.equal(agenda.proximaSemana.length, 2);
+  assert.equal(agenda.proximaSemana[0].etiquetaDia, 'Lunes 7 de diciembre');
+  assert.equal(agenda.proximaSemana[0].items[0].urgente, false);
+  assert.equal(formatearDiaAgenda('2026-12-07'), 'Lunes 7 de diciembre');
+
+  const vacia = agruparAgendaProximasSemanas([{ id: 'lejana', fechaEntrega: '2027-01-10' }], hoy);
+  assert.equal(vacia.totalActividades, 0);
+  assert.equal(vacia.estaSemana.length, 0);
+  assert.equal(vacia.proximaSemana.length, 0);
+});

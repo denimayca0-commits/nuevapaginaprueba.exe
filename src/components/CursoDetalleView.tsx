@@ -23,6 +23,7 @@ import { CursoTareasTab } from './curso/CursoTareasTab';
 interface CursoDetalleViewProps {
   curso: Curso;
   tabActiva: TabCurso;
+  actividadFocoId?: string;
   onCambiarTab: (tab: TabCurso) => void;
   onVolverCursos: () => void;
   rol: RolUsuario;
@@ -75,6 +76,7 @@ const TABS: Array<{ id: TabCurso; etiqueta: string }> = [
 export function CursoDetalleView({
   curso,
   tabActiva,
+  actividadFocoId,
   onCambiarTab,
   onVolverCursos,
   rol,
@@ -201,6 +203,7 @@ export function CursoDetalleView({
 
         {tabActiva === 'tareas' && (
           <CursoTareasTab
+            key={`tareas-${curso.id}-${actividadFocoId ?? ''}`}
             cursoId={curso.id}
             rol={rol}
             estudiantes={estudiantes}
@@ -208,6 +211,7 @@ export function CursoDetalleView({
             actividadesEstudiante={actividadesEstudiante}
             entregas={entregas}
             modulosCurso={modulosCurso}
+            actividadInicialId={actividadFocoId}
             onEntregarEstudiante={onEntregarEstudiante}
             onCrearTarea={onCrearTarea}
             onCalificarEntrega={onCalificarEntrega}

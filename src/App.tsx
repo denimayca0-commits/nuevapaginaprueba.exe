@@ -97,6 +97,7 @@ export default function App() {
   const [rol, setRol] = useState<RolUsuario>(cargarRolGuardado);
   const [estado, setEstado] = useState<EstadoAulaWeb>(cargarEstadoAula);
   const [ruta, setRuta] = useState<RutaActiva>(parsearHash);
+  const [actividadFocoId, setActividadFocoId] = useState<string | undefined>(undefined);
 
   // Persistir estado en localStorage ante cada cambio
   useEffect(() => {
@@ -119,6 +120,7 @@ export default function App() {
   }, []);
 
   const navegarSeccion = (destino: SeccionNav) => {
+    setActividadFocoId(undefined);
     const hash = hashDeSeccion(destino);
     if (window.location.hash !== hash) {
       window.location.hash = hash;
@@ -128,8 +130,9 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
-  const abrirCurso = (codigoCurso: string, tab: TabCurso = 'modulos') => {
+  const abrirCurso = (codigoCurso: string, tab: TabCurso = 'modulos', actividadId?: string) => {
     const codigo = codigoCurso.toUpperCase();
+    setActividadFocoId(actividadId);
     const hash = tab === 'modulos' ? `#/curso/${codigo}` : `#/curso/${codigo}/${tab}`;
     if (window.location.hash !== hash) {
       window.location.hash = hash;
@@ -450,6 +453,7 @@ export default function App() {
         <CursoDetalleView
           curso={cursoActivo}
           tabActiva={ruta.tabCurso ?? 'modulos'}
+          actividadFocoId={actividadFocoId}
           onCambiarTab={(tab) => abrirCurso(cursoActivo.codigo, tab)}
           onVolverCursos={() => navegarSeccion('cursos')}
           rol={rol}
@@ -538,10 +542,6 @@ export default function App() {
           actividadesBase={estado.actividadesBase}
           entregas={estado.entregas}
           actividadesEstudiante={actividadesEstudiante}
-          anuncios={estado.anuncios}
-          resumenEstudiante={resumenEstudiante}
-          porCalificar={entregasPorCalificar}
-          onNavegarSeccion={navegarSeccion}
           onAbrirCurso={abrirCurso}
         />
       )}

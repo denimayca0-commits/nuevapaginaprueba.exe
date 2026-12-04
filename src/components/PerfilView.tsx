@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { RotateCcw } from 'lucide-react';
+import { COLEGIO } from '../../lib/colegio';
 import type {
   EstudiantePerfil,
   ProfesorPerfil,
@@ -37,9 +38,12 @@ export function PerfilView({
     ['Correo institucional', estudiante.correo],
     ['Grado y sección', `${estudiante.grado} · ${estudiante.seccion}`],
     ['Jornada', estudiante.jornada],
-    ['Establecimiento', estudiante.colegio],
+    ['Establecimiento', `${COLEGIO.nombre} (${COLEGIO.ciudad})`],
     ['Encargado registrado', `${estudiante.encargado} (${estudiante.telefonoEncargado})`],
-    ['Promedio actual', `${resumenEstudiante.promedioGeneral.toFixed(1)} pts (${resumenEstudiante.cursosAprobados} de ${resumenEstudiante.cursosTotales} aprobados)`],
+    [
+      'Promedio actual',
+      `${resumenEstudiante.promedioGeneral.toFixed(1)} pts (${resumenEstudiante.cursosAprobados} de ${resumenEstudiante.cursosTotales} aprobados)`,
+    ],
   ];
 
   const filasProfesor: Array<[string, string]> = [
@@ -47,11 +51,14 @@ export function PerfilView({
     ['Código docente', profesor.codigoDocente],
     ['Correo institucional', profesor.correo],
     ['Departamento', profesor.departamento],
-    ['Establecimiento', profesor.colegio],
+    ['Establecimiento', `${COLEGIO.nombre} (${COLEGIO.ciudad})`],
     ['Jornada', profesor.jornada],
     ['Oficina', profesor.oficina],
     ['Horario de atención', profesor.horarioAtencion],
-    ['Carga académica', `${cursosCount} cursos · ${estudiantesCount} estudiantes · ${porCalificarCount} entregas por calificar`],
+    [
+      'Carga académica',
+      `${cursosCount} cursos · ${estudiantesCount} estudiantes · ${porCalificarCount} entregas por calificar`,
+    ],
   ];
 
   const filas = rol === 'profesor' ? filasProfesor : filasEstudiante;
@@ -64,7 +71,7 @@ export function PerfilView({
         </h1>
         <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
           {rol === 'profesor' ? profesor.nombreCompleto : estudiante.nombreCompleto} · Ciclo{' '}
-          {estudiante.cicloLectivo}
+          {COLEGIO.cicloLectivo}
         </p>
       </header>
 
@@ -80,10 +87,6 @@ export function PerfilView({
           </div>
         ))}
       </dl>
-
-      <div className="text-xs italic" style={{ color: 'var(--text-muted)' }}>
-        {estudiante.versiculoCiclo}
-      </div>
 
       {/* Restablecer datos locales de prueba */}
       <section className="pt-4 border-t aw-divider space-y-2">

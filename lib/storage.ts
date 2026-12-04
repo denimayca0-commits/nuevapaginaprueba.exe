@@ -1,13 +1,15 @@
 import { crearEstadoInicial } from './data';
 import type { EstadoAulaWeb, RolUsuario } from './types';
 
-export const STORAGE_KEY_ESTADO = 'aula-web-estado-v2';
-export const STORAGE_KEY_ROL = 'aula-web-rol';
+export const STORAGE_KEY_ESTADO = 'kairos-estado-v3';
+export const STORAGE_KEY_ROL = 'kairos-rol';
 
 export function cargarRolGuardado(): RolUsuario {
   if (typeof window === 'undefined') return 'estudiante';
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY_ROL);
+    const raw =
+      window.localStorage.getItem(STORAGE_KEY_ROL) ??
+      window.localStorage.getItem('aula-web-rol');
     return raw === 'profesor' ? 'profesor' : 'estudiante';
   } catch {
     return 'estudiante';
@@ -31,7 +33,7 @@ export function cargarEstadoAula(): EstadoAulaWeb {
     const parsed = JSON.parse(raw) as Partial<EstadoAulaWeb>;
     if (
       parsed &&
-      parsed.version === 2 &&
+      parsed.version === 3 &&
       Array.isArray(parsed.cursos) &&
       Array.isArray(parsed.estudiantes) &&
       Array.isArray(parsed.actividadesBase) &&
@@ -41,7 +43,7 @@ export function cargarEstadoAula(): EstadoAulaWeb {
       typeof parsed.entregas === 'object'
     ) {
       return {
-        version: 2,
+        version: 3,
         cursos: parsed.cursos,
         estudiantes: parsed.estudiantes,
         actividadesBase: parsed.actividadesBase,

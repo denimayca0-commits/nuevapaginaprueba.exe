@@ -1,25 +1,23 @@
 import { ChevronRight } from 'lucide-react';
 import {
-  calcularCuadroCurso,
-  calcularPromedioSeccionCurso,
-  obtenerTareasProximas,
-} from '../../lib/notas';
+  agruparAgendaProximasSemanas,
+  hoyIsoLocal,
+  type GrupoDiaAgenda,
+} from '../../lib/agenda';
+import { COLEGIO, PLATAFORMA } from '../../lib/colegio';
+import { claveEntrega } from '../../lib/notas';
 import type {
   Actividad,
   ActividadBase,
-  Anuncio,
   Curso,
-  ElementoPorCalificar,
   EntregaEstudiante,
   EstudianteLista,
   EstudiantePerfil,
   ProfesorPerfil,
-  ResumenGeneralEstudiante,
   RolUsuario,
-  SeccionNav,
   TabCurso,
 } from '../../lib/types';
-import { ETIQUETA_ESTADO, formatearFechaCorta } from '../utils/format';
+import { colorTonoCurso, ETIQUETA_ESTADO } from '../utils/format';
 
 interface InicioViewProps {
   rol: RolUsuario;
@@ -30,11 +28,14 @@ interface InicioViewProps {
   actividadesBase: ActividadBase[];
   entregas: Record<string, EntregaEstudiante>;
   actividadesEstudiante: Actividad[];
-  anuncios: Anuncio[];
-  resumenEstudiante: ResumenGeneralEstudiante;
-  porCalificar: ElementoPorCalificar[];
-  onNavegarSeccion: (seccion: SeccionNav) => void;
-  onAbrirCurso: (codigoCurso: string, tab?: TabCurso) => void;
+  onAbrirCurso: (codigoCurso: string, tab?: TabCurso, actividadId?: string) => void;
+}
+
+function etiquetaUrgencia(diffDias: number): string | null {
+  if (diffDias === 0) return 'Vence hoy';
+  if (diffDias === 1) return 'Vence mañana';
+  if (diffDias === 2) return 'En 2 días';
+  return null;
 }
 
 export function InicioView({
@@ -46,468 +47,330 @@ export function InicioView({
   actividadesBase,
   entregas,
   actividadesEstudiante,
-  anuncios,
-  resumenEstudiante,
-  porCalificar,
-  onNavegarSeccion,
   onAbrirCurso,
 }: InicioViewProps) {
   const mapaCursos = new Map(cursos.map((c) => [c.id, c]));
-  const novedades = anuncios.slice().sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 5);
+  const hoyIso = hoyIsoLocal();
 
-  if (rol === 'profesor') {
-    const promediosPorCurso = cursos.map((curso) => {
-      const cuadro = calcularCuadroCurso(curso, estudiantes, actividadesBase, entregas, 3);
-      const promedio = calcularPromedioSeccionCurso(cuadro);
-      const enRiesgo = cuadro.filter((f) => !f.resumenCurso.aprobado).length;
-      const pendientesCurso = porCalificar.filter((p) => p.curso.id === curso.id).length;
-      return { curso, promedio, enRiesgo, pendientesCurso };
-    });
+  const agendaEstudiante =
+    rol === 'estudiante'
+      ? agruparAgendaProximasSemanas(actividadesEstudiante, hoyIso)
+      : null;
 
-    const totalCasosRiesgo = promediosPorCurso.reduce((acc, c) => acc + c.enRiesgo, 0);
+  const agendaProfesor =
+    rol === 'profesor'
+      ? agruparAgendaProximasSemanas(actividadesBase, hoyIso)
+      : null;
+
+  const totalActividades =
+    rol === 'estudiante'
+      ? (agendaEstudiante?.totalActividades ?? 0)
+      : (agendaProfesor?.totalActividades ?? 0);
+
+  const renderBloqueSemanaEstudiante = (
+    tituloSemana: string,
+    grupos: GrupoDiaAgenda<Actividad>[]
+  ) => {
+    if (grupos.length === 0) return null;
 
     return (
-      <div className="space-y-8">
-        {/* Encabezado y resumen en una sola línea */}
-        <section className="space-y-2 pb-5 border-b aw-divider">
-          <h1 className="text-xl font-semibold" style={{ color: 'var(--text-primary)' }}>
-            Buenos días, {profesor.tituloCorto}
-          </h1>
-          <p className="tabular-nums text-sm" style={{ color: 'var(--text-secondary)' }}>
-            {cursos.length} cursos asignados
-            <span className="mx-2" style={{ color: 'var(--border-strong)' }} aria-hidden="true">·</span>
-            {estudiantes.length} estudiantes en 5to. Bachillerato &quot;A&quot;
-            <span className="mx-2" style={{ color: 'var(--border-strong)' }} aria-hidden="true">·</span>
-            {porCalificar.length} {porCalificar.length === 1 ? 'entrega por calificar' : 'entregas por calificar'}
-          </p>
+      <div className="space-y-5">
+        <h3
+          className="text-xs font-semibold pb-1.5 border-b aw-divider"
+          style={{ color: 'var(--text-muted)' }}
+        >
+          {tituloSemana}
+        </h3>
 
-          {totalCasosRiesgo > 0 && (
-            <div
-              className="mt-3 flex flex-wrap items-center justify-between gap-2 pl-3 py-1 text-[13px]"
-              style={{
-                borderLeft: '3px solid var(--status-warn-text)',
-                color: 'var(--text-secondary)',
-              }}
-            >
-              <span>
-                Seguimiento académico: {totalCasosRiesgo} registros con promedio menor a 60 pts en la sección.
-              </span>
-              <button
-                type="button"
-                onClick={() => onAbrirCurso('FIS-502', 'notas')}
-                className="font-medium hover:underline whitespace-nowrap"
-                style={{ color: 'var(--brand-primary-text)' }}
-              >
-                Revisar cuadro de notas
-              </button>
-            </div>
-          )}
-        </section>
-
-        {/* Dos columnas: Por calificar y Novedades */}
-        <section className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-7">
-            <div className="flex items-baseline justify-between pb-2.5 border-b aw-divider">
-              <h2 className="text-[15px] font-semibold" style={{ color: 'var(--text-primary)' }}>
-                Pendiente por calificar
-              </h2>
-              <button
-                type="button"
-                onClick={() => onNavegarSeccion('por-calificar')}
-                className="text-xs font-medium hover:underline"
-                style={{ color: 'var(--brand-primary-text)' }}
-              >
-                Ir a Por calificar ({porCalificar.length})
-              </button>
-            </div>
-
-            {porCalificar.length === 0 ? (
-              <p className="py-6 text-sm" style={{ color: 'var(--text-muted)' }}>
-                No hay entregas pendientes de revisión.
-              </p>
-            ) : (
-              <ul className="divide-y aw-divider">
-                {porCalificar.slice(0, 6).map((item) => (
-                  <li
-                    key={`${item.actividad.id}-${item.estudiante.id}`}
-                    className="flex items-center justify-between gap-4 py-3"
+        <div className="space-y-6">
+          {grupos.map((grupo) => (
+            <div key={grupo.fechaIso} className="space-y-1.5">
+              <div className="flex items-baseline justify-between gap-2">
+                <h4 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+                  {grupo.etiquetaDia}
+                </h4>
+                {etiquetaUrgencia(grupo.diffDias) && (
+                  <span
+                    className="text-xs font-medium"
+                    style={{ color: 'var(--accent-gold-text)' }}
                   >
-                    <div className="min-w-0">
-                      <button
-                        type="button"
-                        onClick={() => onNavegarSeccion('por-calificar')}
-                        className="block truncate text-left text-sm font-medium hover:underline"
-                        style={{ color: 'var(--text-primary)' }}
-                      >
-                        {item.actividad.titulo}
-                      </button>
-                      <p className="mt-0.5 truncate text-xs" style={{ color: 'var(--text-muted)' }}>
-                        {item.estudiante.nombreCompleto} · {item.curso.codigo} · U{item.actividad.unidad} ·{' '}
-                        {item.actividad.puntajeMaximo} pts
-                      </p>
-                    </div>
-                    <span
-                      className="tabular-nums shrink-0 text-xs"
-                      style={{ color: 'var(--text-muted)' }}
-                    >
-                      {item.entrega.fechaEntregado
-                        ? formatearFechaCorta(item.entrega.fechaEntregado)
-                        : 'Entregada'}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          <div className="lg:col-span-5">
-            <div className="flex items-baseline justify-between pb-2.5 border-b aw-divider">
-              <h2 className="text-[15px] font-semibold" style={{ color: 'var(--text-primary)' }}>
-                Novedades de tus cursos
-              </h2>
-              <button
-                type="button"
-                onClick={() => onNavegarSeccion('anuncios')}
-                className="text-xs font-medium hover:underline"
-                style={{ color: 'var(--brand-primary-text)' }}
-              >
-                Ver anuncios
-              </button>
-            </div>
-
-            <ul className="divide-y aw-divider">
-              {novedades.map((anuncio) => {
-                const curso = anuncio.cursoId ? mapaCursos.get(anuncio.cursoId) : null;
-                return (
-                  <li key={anuncio.id} className="py-3">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="text-xs font-medium" style={{ color: 'var(--brand-primary-text)' }}>
-                        {curso ? `${curso.codigo} · ${curso.nombre}` : 'Colegio'}
-                      </span>
-                      <span className="tabular-nums shrink-0 text-xs" style={{ color: 'var(--text-muted)' }}>
-                        {formatearFechaCorta(anuncio.fecha)}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-                      {anuncio.titulo}
-                    </p>
-                    <p className="mt-0.5 line-clamp-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
-                      {anuncio.contenido}
-                    </p>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </section>
-
-        {/* Resumen compacto de cursos */}
-        <section>
-          <div className="flex items-baseline justify-between pb-2.5 border-b aw-divider">
-            <h2 className="text-[15px] font-semibold" style={{ color: 'var(--text-primary)' }}>
-              Resumen por curso
-            </h2>
-            <button
-              type="button"
-              onClick={() => onNavegarSeccion('cursos')}
-              className="text-xs font-medium hover:underline"
-              style={{ color: 'var(--brand-primary-text)' }}
-            >
-              Ver todos
-            </button>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b aw-divider text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
-                  <th className="py-2.5 pr-4 font-medium">Curso</th>
-                  <th className="py-2.5 px-3 font-medium">Catedrático</th>
-                  <th className="py-2.5 px-3 text-right font-medium">Por calificar</th>
-                  <th className="py-2.5 px-3 text-right font-medium">Promedio sección</th>
-                  <th className="py-2.5 pl-3 text-right font-medium">En riesgo</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y aw-divider">
-                {promediosPorCurso.map(({ curso, promedio, enRiesgo, pendientesCurso }) => (
-                  <tr key={curso.id} className="hover:bg-[var(--bg-subtle)]/50 transition-colors">
-                    <td className="py-2.5 pr-4">
-                      <button
-                        type="button"
-                        onClick={() => onAbrirCurso(curso.codigo, 'modulos')}
-                        className="text-left font-medium hover:underline"
-                        style={{ color: 'var(--text-primary)' }}
-                      >
-                        <span className="mr-2 text-xs font-semibold" style={{ color: 'var(--brand-primary-text)' }}>
-                          {curso.codigo}
-                        </span>
-                        {curso.nombre}
-                      </button>
-                    </td>
-                    <td className="py-2.5 px-3 text-xs" style={{ color: 'var(--text-secondary)' }}>
-                      {curso.catedratico}
-                    </td>
-                    <td className="tabular-nums py-2.5 px-3 text-right text-xs" style={{ color: 'var(--text-secondary)' }}>
-                      {pendientesCurso}
-                    </td>
-                    <td className="tabular-nums py-2.5 px-3 text-right font-medium" style={{ color: 'var(--text-primary)' }}>
-                      {promedio.toFixed(1)}
-                    </td>
-                    <td
-                      className="tabular-nums py-2.5 pl-3 text-right text-xs font-medium"
-                      style={{ color: enRiesgo > 0 ? 'var(--status-risk-text)' : 'var(--text-muted)' }}
-                    >
-                      {enRiesgo}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </div>
-    );
-  }
-
-  // --- VISTA ESTUDIANTE ---
-  const tareasProximas = obtenerTareasProximas(actividadesEstudiante, 6);
-  const cursosEnRiesgoLista = resumenEstudiante.resumenPorCurso.filter((c) => !c.aprobado);
-
-  return (
-    <div className="space-y-8">
-      {/* Saludo y resumen en una sola línea de texto */}
-      <section className="space-y-2 pb-5 border-b aw-divider">
-        <h1 className="text-xl font-semibold" style={{ color: 'var(--text-primary)' }}>
-          Buenos días, {estudiante.primerNombre}
-        </h1>
-        <p className="tabular-nums text-sm" style={{ color: 'var(--text-secondary)' }}>
-          Promedio{' '}
-          <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
-            {resumenEstudiante.promedioGeneral.toFixed(1)}
-          </span>
-          <span className="mx-2" style={{ color: 'var(--border-strong)' }} aria-hidden="true">·</span>
-          {resumenEstudiante.cursosAprobados} de {resumenEstudiante.cursosTotales} cursos aprobados
-          <span className="mx-2" style={{ color: 'var(--border-strong)' }} aria-hidden="true">·</span>
-          {resumenEstudiante.tareasPendientes}{' '}
-          {resumenEstudiante.tareasPendientes === 1 ? 'tarea pendiente' : 'tareas pendientes'}
-        </p>
-
-        {/* Aviso discreto de curso en riesgo con borde izquierdo de color */}
-        {cursosEnRiesgoLista.length > 0 && (
-          <div className="pt-2 space-y-1.5">
-            {cursosEnRiesgoLista.map((item) => (
-              <div
-                key={item.curso.id}
-                className="flex flex-wrap items-center justify-between gap-2 pl-3 py-1 text-[13px]"
-                style={{
-                  borderLeft: '3px solid var(--status-risk-text)',
-                  color: 'var(--text-secondary)',
-                }}
-              >
-                <span className="tabular-nums">
-                  <span className="font-medium" style={{ color: 'var(--status-risk-text)' }}>
-                    Curso en riesgo:
-                  </span>{' '}
-                  {item.curso.nombre} ({item.promedioFinal.toFixed(1)} pts · faltan{' '}
-                  {item.puntosFaltantesParaAprobar.toFixed(1)} pts para aprobar)
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onAbrirCurso(item.curso.codigo, 'notas')}
-                  className="text-xs font-medium hover:underline whitespace-nowrap"
-                  style={{ color: 'var(--brand-primary-text)' }}
-                >
-                  Abrir curso
-                </button>
+                    {etiquetaUrgencia(grupo.diffDias)}
+                  </span>
+                )}
               </div>
-            ))}
-          </div>
-        )}
-      </section>
 
-      {/* Dos columnas principales: Pendiente esta semana + Novedades de tus cursos */}
-      <section className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        <div className="lg:col-span-7">
-          <div className="flex items-baseline justify-between pb-2.5 border-b aw-divider">
-            <h2 className="text-[15px] font-semibold" style={{ color: 'var(--text-primary)' }}>
-              Pendiente esta semana
-            </h2>
-            <button
-              type="button"
-              onClick={() => onNavegarSeccion('tareas')}
-              className="text-xs font-medium hover:underline"
-              style={{ color: 'var(--brand-primary-text)' }}
-            >
-              Ver todas las tareas
-            </button>
-          </div>
+              <ul className="divide-y aw-divider border-t border-b aw-divider">
+                {grupo.items.map(({ item: act, urgente }) => {
+                  const curso = mapaCursos.get(act.cursoId);
+                  const resaltarDorado = urgente && act.estado !== 'calificada';
 
-          {tareasProximas.length === 0 ? (
-            <p className="py-6 text-sm" style={{ color: 'var(--text-muted)' }}>
-              No tienes entregas pendientes por ahora.
-            </p>
-          ) : (
-            <ul className="divide-y aw-divider">
-              {tareasProximas.map((tarea) => {
-                const curso = mapaCursos.get(tarea.cursoId);
-                return (
-                  <li key={tarea.id} className="flex items-center justify-between gap-4 py-3">
-                    <div className="min-w-0">
+                  return (
+                    <li
+                      key={act.id}
+                      style={{
+                        borderLeft: resaltarDorado
+                          ? '3px solid var(--accent-gold)'
+                          : '3px solid transparent',
+                        backgroundColor: 'var(--bg-surface)',
+                      }}
+                    >
                       <button
                         type="button"
                         onClick={() =>
-                          curso
-                            ? onAbrirCurso(curso.codigo, 'tareas')
-                            : onNavegarSeccion('tareas')
+                          curso && onAbrirCurso(curso.codigo, 'tareas', act.id)
                         }
-                        className="block truncate text-left text-sm font-medium hover:underline"
-                        style={{ color: 'var(--text-primary)' }}
+                        className="flex w-full flex-col gap-2 px-3.5 py-3 text-left transition-colors hover:bg-[var(--bg-subtle)]/50 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
                       >
-                        {tarea.titulo}
-                      </button>
-                      <p className="tabular-nums mt-0.5 truncate text-xs" style={{ color: 'var(--text-muted)' }}>
-                        {curso ? `${curso.codigo} · ${curso.nombre}` : tarea.cursoId} · Unidad{' '}
-                        {tarea.unidad} · {tarea.puntajeMaximo} pts
-                      </p>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <div className="tabular-nums text-xs font-medium" style={{ color: 'var(--text-primary)' }}>
-                        {formatearFechaCorta(tarea.fechaEntrega)}
-                      </div>
-                      <div
-                        className="text-[11px] font-medium"
-                        style={{
-                          color:
-                            tarea.estado === 'entregada'
-                              ? 'var(--status-info-text)'
-                              : 'var(--status-warn-text)',
-                        }}
-                      >
-                        {ETIQUETA_ESTADO[tarea.estado]}
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            {curso && (
+                              <span className="inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap">
+                                <span
+                                  className="inline-block h-2.5 w-2.5 rounded-[2px] shrink-0"
+                                  style={{ backgroundColor: colorTonoCurso(curso.tono) }}
+                                  aria-hidden="true"
+                                />
+                                <span style={{ color: 'var(--text-secondary)' }}>
+                                  {curso.codigo}
+                                </span>
+                              </span>
+                            )}
+                            <span
+                              className="text-sm font-medium truncate"
+                              style={{ color: 'var(--text-primary)' }}
+                            >
+                              {act.titulo}
+                            </span>
+                          </div>
 
-        <div className="lg:col-span-5">
-          <div className="flex items-baseline justify-between pb-2.5 border-b aw-divider">
-            <h2 className="text-[15px] font-semibold" style={{ color: 'var(--text-primary)' }}>
-              Novedades de tus cursos
-            </h2>
-            <button
-              type="button"
-              onClick={() => onNavegarSeccion('anuncios')}
-              className="text-xs font-medium hover:underline"
-              style={{ color: 'var(--brand-primary-text)' }}
-            >
-              Ver todos
-            </button>
+                          <div
+                            className="tabular-nums text-xs"
+                            style={{ color: 'var(--text-muted)' }}
+                          >
+                            {curso?.nombre} · Unidad {act.unidad} · {act.puntajeMaximo} pts
+                          </div>
+                        </div>
+
+                        <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
+                          <span
+                            className="tabular-nums text-xs font-medium whitespace-nowrap"
+                            style={{
+                              color:
+                                act.estado === 'calificada'
+                                  ? 'var(--status-ok-text)'
+                                  : act.estado === 'entregada'
+                                    ? 'var(--status-info-text)'
+                                    : resaltarDorado
+                                      ? 'var(--accent-gold-text)'
+                                      : 'var(--status-warn-text)',
+                            }}
+                          >
+                            {act.estado === 'calificada' && act.puntosObtenidos !== null
+                              ? `${act.puntosObtenidos}/${act.puntajeMaximo} · Calificada`
+                              : ETIQUETA_ESTADO[act.estado]}
+                          </span>
+                          <ChevronRight
+                            className="h-3.5 w-3.5 shrink-0 opacity-50"
+                            strokeWidth={1.5}
+                            aria-hidden="true"
+                          />
+                        </div>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  const renderBloqueSemanaProfesor = (
+    tituloSemana: string,
+    grupos: GrupoDiaAgenda<ActividadBase>[]
+  ) => {
+    if (grupos.length === 0) return null;
+
+    return (
+      <div className="space-y-5">
+        <h3
+          className="text-xs font-semibold pb-1.5 border-b aw-divider"
+          style={{ color: 'var(--text-muted)' }}
+        >
+          {tituloSemana}
+        </h3>
+
+        <div className="space-y-6">
+          {grupos.map((grupo) => (
+            <div key={grupo.fechaIso} className="space-y-1.5">
+              <h4 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+                {grupo.etiquetaDia}
+              </h4>
+
+              <ul className="divide-y aw-divider border-t border-b aw-divider">
+                {grupo.items.map(({ item: act }) => {
+                  const curso = mapaCursos.get(act.cursoId);
+                  let recibidas = 0;
+                  let porCalificarAct = 0;
+
+                  for (const est of estudiantes) {
+                    const ent = entregas[claveEntrega(act.id, est.id)];
+                    if (ent?.estado === 'entregada') {
+                      recibidas++;
+                      porCalificarAct++;
+                    } else if (ent?.estado === 'calificada') {
+                      recibidas++;
+                    }
+                  }
+
+                  return (
+                    <li
+                      key={act.id}
+                      className="flex flex-col gap-2 px-3.5 py-3 transition-colors hover:bg-[var(--bg-subtle)]/50 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+                      style={{ backgroundColor: 'var(--bg-surface)' }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          curso && onAbrirCurso(curso.codigo, 'tareas', act.id)
+                        }
+                        className="min-w-0 flex-1 space-y-0.5 text-left"
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
+                          {curso && (
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap">
+                              <span
+                                className="inline-block h-2.5 w-2.5 rounded-[2px] shrink-0"
+                                style={{ backgroundColor: colorTonoCurso(curso.tono) }}
+                                aria-hidden="true"
+                              />
+                              <span style={{ color: 'var(--text-secondary)' }}>
+                                {curso.codigo}
+                              </span>
+                            </span>
+                          )}
+                          <span
+                            className="text-sm font-medium truncate hover:underline"
+                            style={{ color: 'var(--text-primary)' }}
+                          >
+                            {act.titulo}
+                          </span>
+                        </div>
+
+                        <div
+                          className="tabular-nums text-xs"
+                          style={{ color: 'var(--text-muted)' }}
+                        >
+                          {curso?.nombre} · Unidad {act.unidad} · {act.puntajeMaximo} pts
+                        </div>
+                      </button>
+
+                      <div className="flex shrink-0 items-center justify-between gap-4 sm:justify-end">
+                        <span
+                          className="tabular-nums text-xs whitespace-nowrap"
+                          style={{ color: 'var(--text-secondary)' }}
+                        >
+                          {recibidas} de {estudiantes.length} entregadas
+                        </span>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            curso && onAbrirCurso(curso.codigo, 'tareas', act.id)
+                          }
+                          className="text-xs font-medium hover:underline whitespace-nowrap"
+                          style={{
+                            color:
+                              porCalificarAct > 0
+                                ? 'var(--accent-gold-text)'
+                                : 'var(--brand-primary-text)',
+                          }}
+                        >
+                          Calificar
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-10">
+      {/* Bloque 1: Bienvenida sobria con logo del colegio */}
+      <section
+        className="rounded-[6px] border aw-divider px-5 py-6 sm:px-8 sm:py-8"
+        style={{ backgroundColor: 'var(--bg-subtle)' }}
+      >
+        <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:items-center sm:gap-7 sm:text-left">
+          <div
+            className="flex h-24 w-24 shrink-0 items-center justify-center rounded-[8px] bg-white p-1.5 sm:h-28 sm:w-28"
+            style={{ border: '1px solid var(--border-subtle)' }}
+          >
+            <img
+              src={COLEGIO.logo}
+              alt={`Escudo de ${COLEGIO.nombre}`}
+              className="h-full w-full object-contain"
+            />
           </div>
 
-          <ul className="divide-y aw-divider">
-            {novedades.map((anuncio) => {
-              const curso = anuncio.cursoId ? mapaCursos.get(anuncio.cursoId) : null;
-              return (
-                <li key={anuncio.id} className="py-3">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-xs font-medium" style={{ color: 'var(--brand-primary-text)' }}>
-                      {curso ? `${curso.codigo} · ${curso.nombre}` : 'Colegio'}
-                    </span>
-                    <span className="tabular-nums shrink-0 text-xs" style={{ color: 'var(--text-muted)' }}>
-                      {formatearFechaCorta(anuncio.fecha)}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-                    {anuncio.titulo}
-                  </p>
-                  <p className="mt-0.5 line-clamp-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
-                    {anuncio.contenido}
-                  </p>
-                </li>
-              );
-            })}
-          </ul>
+          <div className="min-w-0 space-y-1.5">
+            <h1
+              className="text-2xl font-semibold tracking-tight sm:text-[28px]"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              {PLATAFORMA.bienvenida}
+            </h1>
+            <p className="text-sm sm:text-[15px]" style={{ color: 'var(--text-secondary)' }}>
+              {PLATAFORMA.subtitulo}
+            </p>
+            <p className="pt-1.5 text-xs sm:text-[13px]" style={{ color: 'var(--text-muted)' }}>
+              {rol === 'estudiante' ? (
+                <>
+                  Hola, {estudiante.nombreCompleto} · {estudiante.grado} {estudiante.seccion} ·{' '}
+                  {COLEGIO.nombre}
+                </>
+              ) : (
+                <>
+                  Hola, {profesor.nombreCompleto} · {cursos.length} cursos asignados (5to.
+                  Bachillerato &quot;A&quot;) · {COLEGIO.nombre}
+                </>
+              )}
+            </p>
+          </div>
         </div>
       </section>
 
-      {/* Tabla compacta de cursos del ciclo */}
-      <section>
-        <div className="flex items-baseline justify-between pb-2.5 border-b aw-divider">
-          <h2 className="text-[15px] font-semibold" style={{ color: 'var(--text-primary)' }}>
-            Cursos inscritos
+      {/* Bloque 2: Próximas dos semanas */}
+      <section className="space-y-6">
+        <div className="pb-2 border-b aw-divider">
+          <h2 className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
+            Próximas dos semanas
           </h2>
-          <button
-            type="button"
-            onClick={() => onNavegarSeccion('cursos')}
-            className="text-xs font-medium hover:underline"
-            style={{ color: 'var(--brand-primary-text)' }}
-          >
-            Ir a Mis cursos
-          </button>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm">
-            <thead>
-              <tr className="border-b aw-divider text-xs" style={{ color: 'var(--text-muted)' }}>
-                <th className="py-2.5 pr-4 font-medium">Curso</th>
-                <th className="py-2.5 px-3 font-medium hidden sm:table-cell">Catedrático</th>
-                <th className="py-2.5 px-3 text-right font-medium">Avance</th>
-                <th className="py-2.5 px-3 text-right font-medium">Promedio</th>
-                <th className="py-2.5 pl-3 text-right font-medium">Estado</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y aw-divider">
-              {resumenEstudiante.resumenPorCurso.map((r) => (
-                <tr key={r.curso.id} className="hover:bg-[var(--bg-subtle)]/50 transition-colors">
-                  <td className="py-2.5 pr-4">
-                    <button
-                      type="button"
-                      onClick={() => onAbrirCurso(r.curso.codigo, 'modulos')}
-                      className="inline-flex items-center gap-1.5 text-left font-medium hover:underline"
-                      style={{ color: 'var(--text-primary)' }}
-                    >
-                      <span className="text-xs font-semibold" style={{ color: 'var(--brand-primary-text)' }}>
-                        {r.curso.codigo}
-                      </span>
-                      <span>{r.curso.nombre}</span>
-                      <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-60" strokeWidth={1.5} aria-hidden="true" />
-                    </button>
-                  </td>
-                  <td className="py-2.5 px-3 text-xs hidden sm:table-cell" style={{ color: 'var(--text-secondary)' }}>
-                    {r.curso.catedratico}
-                  </td>
-                  <td className="tabular-nums py-2.5 px-3 text-right text-xs" style={{ color: 'var(--text-secondary)' }}>
-                    {r.actividadesCompletadas}/{r.actividadesTotales}
-                  </td>
-                  <td
-                    className="tabular-nums py-2.5 px-3 text-right font-medium"
-                    style={{
-                      color: r.aprobado ? 'var(--text-primary)' : 'var(--status-risk-text)',
-                    }}
-                  >
-                    {r.promedioFinal.toFixed(1)}
-                  </td>
-                  <td className="py-2.5 pl-3 text-right text-xs font-medium whitespace-nowrap">
-                    <span
-                      style={{
-                        color: r.aprobado ? 'var(--status-ok-text)' : 'var(--status-risk-text)',
-                      }}
-                    >
-                      {r.aprobado
-                        ? 'Aprobado'
-                        : `En riesgo (-${r.puntosFaltantesParaAprobar.toFixed(1)})`}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        {totalActividades === 0 ? (
+          <p className="py-6 text-sm" style={{ color: 'var(--text-muted)' }}>
+            No hay actividades en las próximas dos semanas.
+          </p>
+        ) : rol === 'estudiante' && agendaEstudiante ? (
+          <div className="space-y-8">
+            {renderBloqueSemanaEstudiante('Esta semana', agendaEstudiante.estaSemana)}
+            {renderBloqueSemanaEstudiante('Próxima semana', agendaEstudiante.proximaSemana)}
+          </div>
+        ) : agendaProfesor ? (
+          <div className="space-y-8">
+            {renderBloqueSemanaProfesor('Esta semana', agendaProfesor.estaSemana)}
+            {renderBloqueSemanaProfesor('Próxima semana', agendaProfesor.proximaSemana)}
+          </div>
+        ) : null}
       </section>
     </div>
   );

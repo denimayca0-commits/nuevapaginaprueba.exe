@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Plus, X } from 'lucide-react';
+import { COLEGIO } from '../../lib/colegio';
 import type { Anuncio, Curso, RolUsuario, TabCurso } from '../../lib/types';
 import { formatearFecha } from '../utils/format';
 
@@ -210,7 +211,7 @@ export function AnunciosView({
                       </button>
                     ) : (
                       <span className="font-medium" style={{ color: 'var(--accent-gold-text)' }}>
-                        Colegio Cristiano Monte Sion
+                        {COLEGIO.nombre}
                       </span>
                     )}
                   </div>

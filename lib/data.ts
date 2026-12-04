@@ -1,3 +1,5 @@
+import { hoyIsoLocal, sumarDiasIso } from './agenda';
+import { COLEGIO } from './colegio';
 import { claveEntrega, claveMaterialVisto } from './notas';
 import type {
   Actividad,
@@ -13,18 +15,22 @@ import type {
   UnidadId,
 } from './types';
 
+const HOY = hoyIsoLocal();
+const ES_DOMINGO = new Date().getDay() === 0;
+const D = (dias: number) => sumarDiasIso(HOY, dias);
+
 export const ESTUDIANTE_ACTUAL: EstudiantePerfil = {
   id: 'est-2026-041',
   nombreCompleto: 'Camila Sofía Estrada Morales',
   primerNombre: 'Camila',
   carnet: '2026-5B-041',
-  correo: 'cestrada@montesion.edu.gt',
+  correo: `cestrada@${COLEGIO.dominioCorreo}`,
   grado: '5to. Bachillerato en Ciencias y Letras',
   seccion: 'Sección "A"',
-  cicloLectivo: 2026,
-  colegio: 'Colegio Cristiano Monte Sion',
-  lemaColegio: 'Sabiduría, Servicio y Excelencia',
-  versiculoCiclo: '«El principio de la sabiduría es el temor del Señor» — Proverbios 1:7',
+  cicloLectivo: COLEGIO.cicloLectivo,
+  colegio: COLEGIO.nombre,
+  lemaColegio: `${COLEGIO.nombreCorto} · ${COLEGIO.ciudad}`,
+  versiculoCiclo: '',
   encargado: 'Ing. David Eduardo Estrada',
   telefonoEncargado: '+502 5542-8190',
   jornada: 'Matutina (07:15 – 13:00 h)',
@@ -35,10 +41,10 @@ export const PROFESOR_ACTUAL: ProfesorPerfil = {
   nombreCompleto: 'Ing. Daniel Josué Pineda',
   tituloCorto: 'Ing. Daniel Pineda',
   codigoDocente: 'DOC-MAT-08',
-  correo: 'dpineda@montesion.edu.gt',
+  correo: `dpineda@${COLEGIO.dominioCorreo}`,
   departamento: 'Ciencias Exactas y Coordinación de 5to. Bachillerato',
-  colegio: 'Colegio Cristiano Monte Sion',
-  cicloLectivo: 2026,
+  colegio: COLEGIO.nombre,
+  cicloLectivo: COLEGIO.cicloLectivo,
   jornada: 'Matutina (07:00 – 14:00 h)',
   oficina: 'Sala de Catedráticos · Nivel 2',
   horarioAtencion: 'Martes y Jueves · 13:00 – 14:00 h',
@@ -49,37 +55,37 @@ export const ESTUDIANTES_SECCION: EstudianteLista[] = [
     id: 'est-2026-041',
     nombreCompleto: 'Camila Sofía Estrada Morales',
     carnet: '2026-5B-041',
-    correo: 'cestrada@montesion.edu.gt',
+    correo: `cestrada@${COLEGIO.dominioCorreo}`,
   },
   {
     id: 'est-2026-042',
     nombreCompleto: 'José Andrés Barrios Castillo',
     carnet: '2026-5B-042',
-    correo: 'jbarrios@montesion.edu.gt',
+    correo: `jbarrios@${COLEGIO.dominioCorreo}`,
   },
   {
     id: 'est-2026-043',
     nombreCompleto: 'Valeria Isabel Morales López',
     carnet: '2026-5B-043',
-    correo: 'vmorales@montesion.edu.gt',
+    correo: `vmorales@${COLEGIO.dominioCorreo}`,
   },
   {
     id: 'est-2026-044',
     nombreCompleto: 'Diego Alejandro Chavarría Pérez',
     carnet: '2026-5B-044',
-    correo: 'dchavarria@montesion.edu.gt',
+    correo: `dchavarria@${COLEGIO.dominioCorreo}`,
   },
   {
     id: 'est-2026-045',
     nombreCompleto: 'Sofía Raquel Méndez Sandoval',
     carnet: '2026-5B-045',
-    correo: 'smendez@montesion.edu.gt',
+    correo: `smendez@${COLEGIO.dominioCorreo}`,
   },
   {
     id: 'est-2026-046',
     nombreCompleto: 'Mateo Sebastián Herrera Gómez',
     carnet: '2026-5B-046',
-    correo: 'mherrera@montesion.edu.gt',
+    correo: `mherrera@${COLEGIO.dominioCorreo}`,
   },
 ];
 
@@ -89,7 +95,7 @@ export const CURSOS_INICIALES: Curso[] = [
     codigo: 'MAT-501',
     nombre: 'Matemática Aplicada',
     catedratico: 'Ing. Daniel Josué Pineda',
-    correoCatedratico: 'dpineda@montesion.edu.gt',
+    correoCatedratico: `dpineda@${COLEGIO.dominioCorreo}`,
     gradoSeccion: '5to. Bachillerato · Sección "A"',
     horarioResumen: 'Lun, Mié y Vie · 07:15 – 08:55',
     salon: 'Aula B-201',
@@ -101,7 +107,7 @@ export const CURSOS_INICIALES: Curso[] = [
     codigo: 'FIS-502',
     nombre: 'Física Fundamental',
     catedratico: 'Lic. Samuel Andrés Juárez',
-    correoCatedratico: 'sjuarez@montesion.edu.gt',
+    correoCatedratico: `sjuarez@${COLEGIO.dominioCorreo}`,
     gradoSeccion: '5to. Bachillerato · Sección "A"',
     horarioResumen: 'Mar y Jue · 08:05 – 09:45',
     salon: 'Laboratorio de Ciencias 1',
@@ -113,7 +119,7 @@ export const CURSOS_INICIALES: Curso[] = [
     codigo: 'LIT-503',
     nombre: 'Literatura y Redacción Académica',
     catedratico: 'Licda. Rut Ester Villatoro',
-    correoCatedratico: 'rvillatoro@montesion.edu.gt',
+    correoCatedratico: `rvillatoro@${COLEGIO.dominioCorreo}`,
     gradoSeccion: '5to. Bachillerato · Sección "A"',
     horarioResumen: 'Lun y Jue · 10:15 – 11:55',
     salon: 'Aula A-104',
@@ -125,7 +131,7 @@ export const CURSOS_INICIALES: Curso[] = [
     codigo: 'BIB-504',
     nombre: 'Ética Cristiana y Cosmovisión',
     catedratico: 'Lic. Caleb Fernando Rodas',
-    correoCatedratico: 'crodas@montesion.edu.gt',
+    correoCatedratico: `crodas@${COLEGIO.dominioCorreo}`,
     gradoSeccion: '5to. Bachillerato · Sección "A"',
     horarioResumen: 'Mar y Vie · 10:15 – 11:05',
     salon: 'Aula A-102',
@@ -137,7 +143,7 @@ export const CURSOS_INICIALES: Curso[] = [
     codigo: 'INF-505',
     nombre: 'Tecnología y Programación',
     catedratico: 'Inga. Sara Abigail Lemus',
-    correoCatedratico: 'slemus@montesion.edu.gt',
+    correoCatedratico: `slemus@${COLEGIO.dominioCorreo}`,
     gradoSeccion: '5to. Bachillerato · Sección "A"',
     horarioResumen: 'Mié y Jue · 11:05 – 12:45',
     salon: 'Laboratorio de Cómputo 2',
@@ -274,7 +280,12 @@ export const ACTIVIDADES_INICIALES: Actividad[] = [
       proyecto: 'Informe estadístico comunitario',
       examen: 'Evaluación Bimestral III — Estadística',
     },
-    { tarea: '2026-06-22', laboratorio: '2026-07-02', proyecto: '2026-07-15', examen: '2026-07-28' },
+    {
+      tarea: D(-6),
+      laboratorio: D(ES_DOMINGO ? 0 : 1),
+      proyecto: D(4),
+      examen: D(21),
+    },
     {
       tareas: 26,
       laboratorio: 17,
@@ -319,7 +330,12 @@ export const ACTIVIDADES_INICIALES: Actividad[] = [
       proyecto: 'Demostración de óptica geométrica',
       examen: 'Evaluación Bimestral III — Ondas y Óptica',
     },
-    { tarea: '2026-06-25', laboratorio: '2026-07-06', proyecto: '2026-07-17', examen: '2026-07-29' },
+    {
+      tarea: D(ES_DOMINGO ? 0 : 1),
+      laboratorio: D(6),
+      proyecto: D(18),
+      examen: D(24),
+    },
     {
       tareas: null,
       laboratorio: null,
@@ -363,7 +379,12 @@ export const ACTIVIDADES_INICIALES: Actividad[] = [
       proyecto: 'Borrador de monografía académica',
       examen: 'Evaluación Bimestral III — Investigación',
     },
-    { tarea: '2026-06-29', laboratorio: '2026-07-08', proyecto: '2026-07-18', examen: '2026-07-30' },
+    {
+      tarea: D(4),
+      laboratorio: D(8),
+      proyecto: D(19),
+      examen: D(25),
+    },
     {
       tareas: null,
       laboratorio: null,
@@ -419,7 +440,7 @@ export const ACTIVIDADES_INICIALES: Actividad[] = [
     {
       tarea: 'Modelado entidad-relación y SQL básico',
       laboratorio: 'Práctica de componentes reutilizables en React',
-      proyecto: 'Prototipo de biblioteca escolar open source',
+      proyecto: 'Prototipo de biblioteca escolar',
       examen: 'Evaluación Bimestral II — React y Datos',
     },
     { tarea: '2026-04-19', laboratorio: '2026-04-28', proyecto: '2026-05-09', examen: '2026-05-21' },
@@ -434,7 +455,12 @@ export const ACTIVIDADES_INICIALES: Actividad[] = [
       proyecto: 'Módulo de reportes estudiantiles',
       examen: 'Evaluación Bimestral III — Arquitectura',
     },
-    { tarea: '2026-06-27', laboratorio: '2026-07-09', proyecto: '2026-07-20', examen: '2026-07-31' },
+    {
+      tarea: D(2),
+      laboratorio: D(11),
+      proyecto: D(20),
+      examen: D(26),
+    },
     {
       tareas: null,
       laboratorio: null,
@@ -460,9 +486,9 @@ export const MODULOS_INICIALES: ModuloCurso[] = [
         id: 'm-mat-101',
         tipo: 'pdf',
         titulo: 'Guía de clase: Varianza y desviación estándar',
-        fechaPublicacion: '2026-06-15',
+        fechaPublicacion: D(-5),
         meta: '1.4 MB',
-        url: 'https://montesion.edu.gt/recursos/mat501-guia-dispersion.pdf',
+        url: `https://${COLEGIO.dominioCorreo}/recursos/mat501-guia-dispersion.pdf`,
         contenidoTexto:
           'Resumen de fórmulas para datos agrupados y no agrupados, propiedades de la desviación estándar y tres ejercicios resueltos paso a paso con datos censales de Guatemala.',
       },
@@ -470,7 +496,7 @@ export const MODULOS_INICIALES: ModuloCurso[] = [
         id: 'm-mat-102',
         tipo: 'video',
         titulo: 'Video: Interpretación gráfica de la dispersión en muestras',
-        fechaPublicacion: '2026-06-16',
+        fechaPublicacion: D(-4),
         meta: '14 min · YouTube',
         url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
         contenidoTexto:
@@ -480,8 +506,8 @@ export const MODULOS_INICIALES: ModuloCurso[] = [
         id: 'm-mat-103',
         tipo: 'tarea',
         titulo: 'Serie de estadística y medidas de dispersión',
-        fechaPublicacion: '2026-06-16',
-        meta: '30 pts · Entrega 22 jun',
+        fechaPublicacion: D(-4),
+        meta: '30 pts',
         actividadId: 'mat-501-u3-tar',
       },
     ],
@@ -499,16 +525,16 @@ export const MODULOS_INICIALES: ModuloCurso[] = [
         id: 'm-mat-201',
         tipo: 'lectura',
         titulo: 'Lectura base: Del promedio muestral a la tasa instantánea',
-        fechaPublicacion: '2026-06-22',
+        fechaPublicacion: D(-2),
         meta: '8 min',
         contenidoTexto:
-          'Cuando analizamos una serie de mediciones en el tiempo, el cambio promedio entre dos instantes coincide con la pendiente de la recta secante. Al reducir el intervalo de observación, obtenemos la derivada como razón de cambio instantánea. Revise los casos de crecimiento poblacional y consumo eléctrico antes de la práctica.',
+          'Cuando analizamos una serie de mediciones en el tiempo, el cambio promedio entre dos instantes coincide con la pendiente de la recta secante. Al reducir el intervalo de observación, obtenemos la derivada como razón de cambio instantánea.',
       },
       {
         id: 'm-mat-202',
         tipo: 'enlace',
         titulo: 'Simulador interactivo GeoGebra: Tangentes y pendientes',
-        fechaPublicacion: '2026-06-23',
+        fechaPublicacion: D(-1),
         meta: 'Recurso externo',
         url: 'https://www.geogebra.org/graphing',
       },
@@ -516,8 +542,8 @@ export const MODULOS_INICIALES: ModuloCurso[] = [
         id: 'm-mat-203',
         tipo: 'tarea',
         titulo: 'Informe estadístico comunitario',
-        fechaPublicacion: '2026-06-24',
-        meta: '20 pts · Entrega 15 jul',
+        fechaPublicacion: D(-1),
+        meta: '20 pts',
         actividadId: 'mat-501-u3-pro',
       },
     ],
@@ -535,7 +561,7 @@ export const MODULOS_INICIALES: ModuloCurso[] = [
         id: 'm-mat-301',
         tipo: 'pdf',
         titulo: 'Temario preliminar de Evaluación Bimestral III',
-        fechaPublicacion: '2026-06-28',
+        fechaPublicacion: HOY,
         meta: '640 KB',
         contenidoTexto:
           'Borrador docente con distribución de preguntas: 40% dispersión, 30% tablas de frecuencias, 30% interpretación aplicada.',
@@ -557,7 +583,7 @@ export const MODULOS_INICIALES: ModuloCurso[] = [
         id: 'm-fis-101',
         tipo: 'pdf',
         titulo: 'Formulario de ondas, frecuencia y efecto Doppler',
-        fechaPublicacion: '2026-06-17',
+        fechaPublicacion: D(-4),
         meta: '920 KB',
         contenidoTexto:
           'Incluye las ecuaciones fundamentales v = λ · f, relación periodo-frecuencia T = 1/f, nivel de intensidad sonora en decibeles y ejercicios propuestos.',
@@ -566,7 +592,7 @@ export const MODULOS_INICIALES: ModuloCurso[] = [
         id: 'm-fis-102',
         tipo: 'video',
         titulo: 'Demostración experimental: Ondas estacionarias en cuerdas',
-        fechaPublicacion: '2026-06-18',
+        fechaPublicacion: D(-3),
         meta: '11 min · YouTube',
         url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
       },
@@ -574,8 +600,8 @@ export const MODULOS_INICIALES: ModuloCurso[] = [
         id: 'm-fis-103',
         tipo: 'tarea',
         titulo: 'Guía de ondas sonoras y frecuencia',
-        fechaPublicacion: '2026-06-18',
-        meta: '30 pts · Entrega 25 jun',
+        fechaPublicacion: D(-3),
+        meta: '30 pts',
         actividadId: 'fis-502-u3-tar',
       },
     ],
@@ -593,7 +619,7 @@ export const MODULOS_INICIALES: ModuloCurso[] = [
         id: 'm-fis-201',
         tipo: 'lectura',
         titulo: 'Guía de laboratorio: Medición del ángulo de refracción',
-        fechaPublicacion: '2026-06-24',
+        fechaPublicacion: D(-1),
         meta: '6 min',
         contenidoTexto:
           'Procedimiento para medir ángulos de incidencia y refracción usando un prisma acrílico, transportador y haz láser de baja potencia. Llevar bata y cuaderno de laboratorio.',
@@ -602,8 +628,8 @@ export const MODULOS_INICIALES: ModuloCurso[] = [
         id: 'm-fis-202',
         tipo: 'tarea',
         titulo: 'Práctica de refracción con prismas',
-        fechaPublicacion: '2026-06-24',
-        meta: '20 pts · Entrega 06 jul',
+        fechaPublicacion: D(-1),
+        meta: '20 pts',
         actividadId: 'fis-502-u3-lab',
       },
     ],
@@ -621,7 +647,7 @@ export const MODULOS_INICIALES: ModuloCurso[] = [
         id: 'm-fis-301',
         tipo: 'pdf',
         titulo: 'Ejercicios resueltos: Ley de Ohm y mallas básicas',
-        fechaPublicacion: '2026-06-29',
+        fechaPublicacion: HOY,
         meta: '1.1 MB',
       },
     ],
@@ -641,7 +667,7 @@ export const MODULOS_INICIALES: ModuloCurso[] = [
         id: 'm-lit-101',
         tipo: 'pdf',
         titulo: 'Manual breve de citación APA 7a. edición',
-        fechaPublicacion: '2026-06-15',
+        fechaPublicacion: D(-5),
         meta: '780 KB',
         contenidoTexto:
           'Guía práctica para citas narrativas, citas parentéticas, parafraseo responsable y lista de referencias en monografías de bachillerato.',
@@ -650,8 +676,8 @@ export const MODULOS_INICIALES: ModuloCurso[] = [
         id: 'm-lit-102',
         tipo: 'tarea',
         titulo: 'Fichas bibliográficas del marco teórico',
-        fechaPublicacion: '2026-06-16',
-        meta: '30 pts · Entrega 29 jun',
+        fechaPublicacion: D(-4),
+        meta: '30 pts',
         actividadId: 'lit-503-u3-tar',
       },
     ],
@@ -671,16 +697,16 @@ export const MODULOS_INICIALES: ModuloCurso[] = [
         id: 'm-bib-101',
         tipo: 'lectura',
         titulo: 'Lectura guiada: Mayordomía y responsabilidad social',
-        fechaPublicacion: '2026-05-02',
+        fechaPublicacion: D(-10),
         meta: '10 min',
         contenidoTexto:
-          'Reflexión basada en Proverbios 3 y Filipenses 2 sobre el servicio desinteresado, la ética en el trabajo cotidiano y el compromiso con la comunidad local.',
+          'Reflexión basada en Proverbios 3 y Filipenses 2 sobre el servicio desinteresado, la ética en el trabajo cotidiano y el compromiso con la comunidad de Chimaltenango.',
       },
       {
         id: 'm-bib-102',
         tipo: 'pdf',
-        titulo: 'Lineamientos para la brigada solidaria en Sacatepéquez',
-        fechaPublicacion: '2026-06-12',
+        titulo: 'Lineamientos para la brigada solidaria en Chimaltenango',
+        fechaPublicacion: D(-6),
         meta: '540 KB',
       },
     ],
@@ -700,7 +726,7 @@ export const MODULOS_INICIALES: ModuloCurso[] = [
         id: 'm-inf-101',
         tipo: 'enlace',
         titulo: 'Documentación MDN: Métodos y códigos de estado HTTP',
-        fechaPublicacion: '2026-06-16',
+        fechaPublicacion: D(-4),
         meta: 'Referencia web',
         url: 'https://developer.mozilla.org/es/docs/Web/HTTP/Status',
       },
@@ -708,7 +734,7 @@ export const MODULOS_INICIALES: ModuloCurso[] = [
         id: 'm-inf-102',
         tipo: 'video',
         titulo: 'Taller práctico: Pruebas unitarias en TypeScript',
-        fechaPublicacion: '2026-06-17',
+        fechaPublicacion: D(-3),
         meta: '18 min · YouTube',
         url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
       },
@@ -716,8 +742,8 @@ export const MODULOS_INICIALES: ModuloCurso[] = [
         id: 'm-inf-103',
         tipo: 'tarea',
         titulo: 'Diseño de API REST y contratos JSON',
-        fechaPublicacion: '2026-06-18',
-        meta: '30 pts · Entrega 27 jun',
+        fechaPublicacion: D(-2),
+        meta: '30 pts',
         actividadId: 'inf-505-u3-tar',
       },
     ],
@@ -729,11 +755,11 @@ export const ANUNCIOS_INICIALES: Anuncio[] = [
     id: 'anu-01',
     cursoId: null,
     autor: 'Dirección Académica',
-    cargo: 'Colegio Cristiano Monte Sion',
+    cargo: COLEGIO.nombre,
     titulo: 'Inicio de la Unidad III y jornada devocional de apertura',
     contenido:
-      'El lunes iniciamos formalmente la Unidad III con el devocional general a las 07:15 h en el auditorio principal. Revisen sus fechas de entrega en cada curso.',
-    fecha: '2026-06-18',
+      'Iniciamos formalmente la Unidad III con el devocional general a las 07:15 h en el auditorio principal. Revisen sus fechas de entrega en cada curso.',
+    fecha: D(-1),
     destacado: true,
   },
   {
@@ -744,7 +770,7 @@ export const ANUNCIOS_INICIALES: Anuncio[] = [
     titulo: 'Clínica de acompañamiento para circuitos y electrostática',
     contenido:
       'Martes y jueves de 13:15 a 14:15 h en el Laboratorio de Ciencias 1 para reforzar procedimientos y preparar las evaluaciones de la Unidad III.',
-    fecha: '2026-06-17',
+    fecha: D(-2),
     destacado: true,
   },
   {
@@ -755,7 +781,7 @@ export const ANUNCIOS_INICIALES: Anuncio[] = [
     titulo: 'Rúbrica publicada para el informe estadístico comunitario',
     contenido:
       'La entrega del proyecto de Unidad III debe incluir tablas de frecuencias, desviación estándar y una interpretación breve de los hallazgos obtenidos.',
-    fecha: '2026-06-15',
+    fecha: D(-4),
   },
   {
     id: 'anu-04',
@@ -765,24 +791,20 @@ export const ANUNCIOS_INICIALES: Anuncio[] = [
     titulo: 'Repositorio base de la práctica de pruebas unitarias',
     contenido:
       'En el laboratorio de la próxima semana trabajaremos funciones puras en TypeScript sin dependencias externas. Revisen el material del Módulo 1.',
-    fecha: '2026-06-14',
+    fecha: D(-5),
   },
   {
     id: 'anu-05',
     cursoId: null,
     autor: 'Coordinación de Pastoral y Servicio',
-    cargo: 'Colegio Cristiano Monte Sion',
+    cargo: `${COLEGIO.nombre} · ${COLEGIO.ciudad}`,
     titulo: 'Convocatoria a jornada solidaria de fin de mes',
     contenido:
-      'Inscripción abierta para las brigadas de lectura y apoyo escolar dirigidas a la escuela aliada en Sacatepéquez.',
-    fecha: '2026-06-12',
+      'Inscripción abierta para las brigadas de lectura y apoyo escolar dirigidas a la escuela aliada en Chimaltenango.',
+    fecha: D(-7),
   },
 ];
 
-/**
- * Construye el estado inicial completo del aula con datos consistentes para los 6 estudiantes.
- * Camila (est-2026-041) conserva exactamente los punteos y estados de ACTIVIDADES_INICIALES.
- */
 export function crearEstadoInicial(): EstadoAulaWeb {
   const actividadesBase: ActividadBase[] = ACTIVIDADES_INICIALES.map(
     ({ id, cursoId, unidad, categoria, titulo, descripcion, fechaEntrega, puntajeMaximo }) => ({
@@ -799,17 +821,15 @@ export function crearEstadoInicial(): EstadoAulaWeb {
 
   const entregas: Record<string, EntregaEstudiante> = {};
 
-  // Perfil determinista de desempeño relativo por estudiante compañero (para la hoja del profesor)
   const perfilEstudiante: Record<string, number> = {
-    'est-2026-042': 0.86, // José Andrés — buen rendimiento
-    'est-2026-043': 0.93, // Valeria Isabel — rendimiento alto
-    'est-2026-044': 0.54, // Diego Alejandro — en riesgo en varios cursos (< 60)
-    'est-2026-045': 0.78, // Sofía Raquel — rendimiento medio-alto
-    'est-2026-046': 0.68, // Mateo Sebastián — rendimiento medio
+    'est-2026-042': 0.86,
+    'est-2026-043': 0.93,
+    'est-2026-044': 0.54,
+    'est-2026-045': 0.78,
+    'est-2026-046': 0.68,
   };
 
   for (const act of ACTIVIDADES_INICIALES) {
-    // 1. Camila (estudiante principal)
     entregas[claveEntrega(act.id, ESTUDIANTE_ACTUAL.id)] = {
       actividadId: act.id,
       estudianteId: ESTUDIANTE_ACTUAL.id,
@@ -818,19 +838,17 @@ export function crearEstadoInicial(): EstadoAulaWeb {
       retroalimentacion: act.retroalimentacion,
       enlaceEntrega:
         act.estado === 'entregada'
-          ? `https://docs.montesion.edu.gt/entregas/${act.id}-cestrada`
+          ? `https://docs.${COLEGIO.dominioCorreo}/entregas/${act.id}-cestrada`
           : undefined,
       textoEntrega:
         act.estado === 'entregada'
           ? 'Adjunto el informe completo en el enlace institucional con las tablas y conclusiones.'
           : undefined,
-      fechaEntregado: act.estado === 'entregada' ? '2026-06-18' : undefined,
+      fechaEntregado: act.estado === 'entregada' ? D(-1) : undefined,
     };
 
-    // 2. Compañeros de la sección (5 estudiantes adicionales)
     ESTUDIANTES_SECCION.slice(1).forEach((est, idx) => {
       const factorBase = perfilEstudiante[est.id] ?? 0.75;
-      // Pequeña variación determinista según actividad y alumno
       const hash = (act.id.length * 7 + idx * 13 + act.unidad * 5) % 11;
       const variacion = (hash - 5) * 0.015;
       const factor = Math.max(0.38, Math.min(0.98, factorBase + variacion));
@@ -844,9 +862,8 @@ export function crearEstadoInicial(): EstadoAulaWeb {
           puntosObtenidos: Math.max(0, Math.min(act.puntajeMaximo, puntos)),
         };
       } else if (
-        // Generar algunas entregas reales en cola "Por calificar" para el profesor
         (act.id === 'mat-501-u3-pro' && (est.id === 'est-2026-042' || est.id === 'est-2026-043')) ||
-        (act.id === 'fis-502-u3-tar' && est.id === 'est-2026-043') ||
+        (act.id === 'fis-502-u3-tar' && (est.id === 'est-2026-042' || est.id === 'est-2026-043')) ||
         (act.id === 'inf-505-u3-tar' && est.id === 'est-2026-045') ||
         (act.id === 'lit-503-u3-tar' && est.id === 'est-2026-044')
       ) {
@@ -855,10 +872,10 @@ export function crearEstadoInicial(): EstadoAulaWeb {
           estudianteId: est.id,
           estado: 'entregada',
           puntosObtenidos: null,
-          enlaceEntrega: `https://docs.montesion.edu.gt/entregas/${act.id}-${est.carnet.toLowerCase()}`,
+          enlaceEntrega: `https://docs.${COLEGIO.dominioCorreo}/entregas/${act.id}-${est.carnet.toLowerCase()}`,
           textoEntrega:
             'Entrega completada conforme a las instrucciones del módulo. Quedo atento a observaciones.',
-          fechaEntregado: idx % 2 === 0 ? '2026-06-18' : '2026-06-17',
+          fechaEntregado: idx % 2 === 0 ? HOY : D(-1),
         };
       } else {
         entregas[claveEntrega(act.id, est.id)] = {
@@ -871,7 +888,6 @@ export function crearEstadoInicial(): EstadoAulaWeb {
     });
   }
 
-  // Algunos materiales ya marcados como vistos por Camila para mostrar progreso real
   const materialesVistos: Record<string, boolean> = {
     [claveMaterialVisto(ESTUDIANTE_ACTUAL.id, 'm-mat-101')]: true,
     [claveMaterialVisto(ESTUDIANTE_ACTUAL.id, 'm-mat-102')]: true,
@@ -882,7 +898,7 @@ export function crearEstadoInicial(): EstadoAulaWeb {
   };
 
   return {
-    version: 2,
+    version: 3,
     cursos: CURSOS_INICIALES,
     estudiantes: ESTUDIANTES_SECCION,
     actividadesBase,

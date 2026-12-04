@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ChevronDown, ChevronRight, ExternalLink, Plus, X } from 'lucide-react';
+import { COLEGIO } from '../../../lib/colegio';
 import { claveEntrega, NOMBRES_UNIDAD, UNIDADES } from '../../../lib/notas';
 import type {
   Actividad,
@@ -26,6 +27,7 @@ interface CursoTareasTabProps {
   actividadesEstudiante: Actividad[];
   entregas: Record<string, EntregaEstudiante>;
   modulosCurso: ModuloCurso[];
+  actividadInicialId?: string;
   onEntregarEstudiante: (
     actividadId: string,
     datos: { enlaceEntrega?: string; textoEntrega?: string }
@@ -55,16 +57,23 @@ export function CursoTareasTab({
   actividadesEstudiante,
   entregas,
   modulosCurso,
+  actividadInicialId,
   onEntregarEstudiante,
   onCrearTarea,
   onCalificarEntrega,
 }: CursoTareasTabProps) {
   const [unidadFiltro, setUnidadFiltro] = useState<UnidadId | 'TODAS'>('TODAS');
 
+  const actInicialEst = actividadInicialId
+    ? actividadesEstudiante.find((a) => a.id === actividadInicialId)
+    : undefined;
+
   // Estado Estudiante: panel de entrega inline
-  const [abiertaEstId, setAbiertaEstId] = useState<string | null>(null);
-  const [enlace, setEnlace] = useState('');
-  const [texto, setTexto] = useState('');
+  const [abiertaEstId, setAbiertaEstId] = useState<string | null>(() =>
+    actInicialEst && actInicialEst.estado !== 'calificada' ? actInicialEst.id : null
+  );
+  const [enlace, setEnlace] = useState(() => actInicialEst?.enlaceEntrega ?? '');
+  const [texto, setTexto] = useState(() => actInicialEst?.textoEntrega ?? '');
   const [errorEntrega, setErrorEntrega] = useState('');
 
   // Estado Profesor: crear tarea
@@ -79,7 +88,9 @@ export function CursoTareasTab({
   const [errorCrear, setErrorCrear] = useState('');
 
   // Estado Profesor: ver entregas de una tarea y calificar rápido
-  const [tareaExpandidaProf, setTareaExpandidaProf] = useState<string | null>(null);
+  const [tareaExpandidaProf, setTareaExpandidaProf] = useState<string | null>(
+    () => actividadInicialId ?? null
+  );
   const [borradoresNota, setBorradoresNota] = useState<Record<string, string>>({});
 
   const tareasCursoBase = actividadesBase
@@ -437,7 +448,7 @@ export function CursoTareasTab({
                           type="url"
                           value={enlace}
                           onChange={(e) => setEnlace(e.target.value)}
-                          placeholder="https://docs.montesion.edu.gt/..."
+                          placeholder={`https://docs.${COLEGIO.dominioCorreo}/...`}
                           className="aw-input w-full px-2.5 py-1.5 text-xs"
                         />
                       </div>

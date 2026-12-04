@@ -10,6 +10,7 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { COLEGIO, PLATAFORMA } from '../../lib/colegio';
 import type {
   EstudiantePerfil,
   ProfesorPerfil,
@@ -64,36 +65,6 @@ interface SidebarLayoutProps {
   children: ReactNode;
 }
 
-function AulaWebMark() {
-  return (
-    <svg
-      viewBox="0 0 32 32"
-      role="img"
-      aria-label="Aula Web"
-      className="h-7 w-7 shrink-0"
-    >
-      <rect
-        x="1.5"
-        y="1.5"
-        width="29"
-        height="29"
-        rx="5"
-        fill="#14533C"
-        stroke="#DFB95E"
-        strokeWidth="1.4"
-      />
-      <path
-        d="M8.5 21.5 V11.5 C11 10.7 13.8 11 16 12.6 C18.2 11 21 10.7 23.5 11.5 V21.5 C21 20.7 18.2 21 16 22.4 C13.8 21 11 20.7 8.5 21.5 Z"
-        fill="none"
-        stroke="#FAF7F0"
-        strokeWidth="1.4"
-        strokeLinejoin="round"
-      />
-      <line x1="16" y1="12.6" x2="16" y2="22.1" stroke="#DFB95E" strokeWidth="1.3" />
-    </svg>
-  );
-}
-
 export function SidebarLayout({
   rol,
   onCambiarRol,
@@ -118,18 +89,34 @@ export function SidebarLayout({
       className="flex h-full flex-col"
       style={{ backgroundColor: 'var(--bg-sidebar)', color: 'var(--text-sidebar)' }}
     >
+      {/* Marca principal Kairos + logo pequeño y nombre corto del colegio */}
       <div
-        className="flex items-center gap-2.5 px-4 py-4"
+        className="px-4 py-4 space-y-2.5"
         style={{ borderBottom: '1px solid rgba(255,255,255,0.09)' }}
       >
-        <AulaWebMark />
-        <div className="min-w-0">
-          <div className="truncate text-sm font-semibold tracking-tight text-white">
-            Aula Web
-          </div>
-          <div className="truncate text-[11px]" style={{ color: 'var(--text-sidebar-muted)' }}>
-            {estudiante.colegio}
-          </div>
+        <div className="flex items-center gap-2">
+          <span
+            className="text-base font-semibold tracking-tight text-white"
+            style={{ letterSpacing: '-0.015em' }}
+          >
+            {PLATAFORMA.nombre}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[5px] bg-white p-0.5">
+            <img
+              src={COLEGIO.logo}
+              alt={`Escudo de ${COLEGIO.nombre}`}
+              className="h-full w-full object-contain"
+            />
+          </span>
+          <span
+            className="truncate text-xs font-medium"
+            style={{ color: 'var(--text-sidebar-muted)' }}
+          >
+            {COLEGIO.nombreCorto}
+          </span>
         </div>
       </div>
 
@@ -203,7 +190,7 @@ export function SidebarLayout({
               {estudiante.grado}
             </p>
             <p className="tabular-nums mt-0.5 text-[11px]" style={{ color: 'var(--text-sidebar-muted)' }}>
-              Carné {estudiante.carnet} · {estudiante.cicloLectivo}
+              Carné {estudiante.carnet} · {COLEGIO.cicloLectivo}
             </p>
           </>
         ) : (
@@ -213,7 +200,7 @@ export function SidebarLayout({
               Docente · 5to. Bachillerato &quot;A&quot;
             </p>
             <p className="tabular-nums mt-0.5 text-[11px]" style={{ color: 'var(--text-sidebar-muted)' }}>
-              {profesor.codigoDocente} · Ciclo {profesor.cicloLectivo}
+              {profesor.codigoDocente} · {COLEGIO.ciudad}
             </p>
           </>
         )}
@@ -256,7 +243,7 @@ export function SidebarLayout({
 
       {/* Contenedor principal */}
       <div className="flex min-h-screen flex-1 flex-col lg:pl-[236px]">
-        {/* Barra superior sobria y compacta */}
+        {/* Barra superior sobria con migas de pan Kairos */}
         <header
           className="sticky top-0 z-20 flex h-13 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8"
           style={{
@@ -274,41 +261,45 @@ export function SidebarLayout({
               <Menu className="h-4 w-4" strokeWidth={1.6} />
             </button>
 
-            <div className="flex min-w-0 items-center gap-1.5 text-[13px]">
+            <nav aria-label="Migas de pan" className="flex min-w-0 items-center gap-1.5 text-[13px]">
+              <button
+                type="button"
+                onClick={() => onCambiarSeccion('inicio')}
+                className="hidden sm:inline font-medium hover:underline whitespace-nowrap"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                {PLATAFORMA.nombre}
+              </button>
+              <span className="hidden sm:inline" style={{ color: 'var(--text-muted)' }} aria-hidden="true">
+                /
+              </span>
+
               {cursoActivoCodigo && cursoActivoTitulo ? (
                 <>
                   <button
                     type="button"
                     onClick={() => onCambiarSeccion('cursos')}
-                    className="hidden sm:inline hover:underline whitespace-nowrap"
+                    className="hidden md:inline hover:underline whitespace-nowrap"
                     style={{ color: 'var(--text-muted)' }}
                   >
                     Mis cursos
                   </button>
-                  <span className="hidden sm:inline" style={{ color: 'var(--text-muted)' }} aria-hidden="true">
+                  <span className="hidden md:inline" style={{ color: 'var(--text-muted)' }} aria-hidden="true">
                     /
                   </span>
                   <span className="font-semibold whitespace-nowrap" style={{ color: 'var(--brand-primary-text)' }}>
                     {cursoActivoCodigo}
                   </span>
-                  <span className="hidden md:inline truncate" style={{ color: 'var(--text-secondary)' }}>
+                  <span className="hidden lg:inline truncate" style={{ color: 'var(--text-secondary)' }}>
                     · {cursoActivoTitulo}
                   </span>
                 </>
               ) : (
-                <>
-                  <span className="font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
-                    {actual.etiqueta}
-                  </span>
-                  <span className="hidden sm:inline" style={{ color: 'var(--text-muted)' }} aria-hidden="true">
-                    ·
-                  </span>
-                  <span className="hidden sm:inline text-xs whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
-                    Ciclo {estudiante.cicloLectivo}
-                  </span>
-                </>
+                <span className="font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                  {actual.etiqueta}
+                </span>
               )}
-            </div>
+            </nav>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
@@ -361,7 +352,7 @@ export function SidebarLayout({
         </header>
 
         {/* Área de contenido */}
-        <main className="mx-auto w-full max-w-[1160px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main className="mx-auto w-full max-w-[1080px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
           {children}
         </main>
       </div>
